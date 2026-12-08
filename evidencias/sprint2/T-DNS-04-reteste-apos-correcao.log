@@ -1,0 +1,14 @@
+16 objects imported automatically (use -v 2 for details).
+
+======================================================================
+T-DNS idempotencia: mesmo tarefa_id enviado 2 vezes
+tarefa_id: 22b69335-0c66-423c-b11a-3d74dfbbb1c8
+envio 1: HTTP 200 sucesso=False repetida=True estado=EM_EXECUCAO msg='Operação já em execução com este tarefa_id.'
+envio 2: HTTP 200 sucesso=True repetida=False estado=CONCLUIDA msg='Zona recarregada. Serial publicado: 2026120603.'
+envio 3 (reenvio): HTTP 200 sucesso=True repetida=True estado=CONCLUIDA msg='Zona recarregada. Serial publicado: 2026120603.'
+tarefas gravadas com esse tarefa_id: 1
+registros 'idempotencia' na zona: 1 [('A', '192.168.100.51')]
+RESULTADO: OK - aplicado uma unica vez
+limpeza (remover): True Zona recarregada. Serial publicado: 2026120604.
+registros 'idempotencia' apos limpeza: 0
+======================================================================

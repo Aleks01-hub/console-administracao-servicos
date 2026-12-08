@@ -1,0 +1,73 @@
+16 objects imported automatically (use -v 2 for details).
+[   0.8s] OK GET /lab/ como operador = 200
+[   0.9s] OK catálogo: ['BASE-LINUX-v1'] perfis ['P1', 'P2'] sha256 0a3ed21a97a6a66f…
+[   1.2s] capacidade: {"atribuido": {"pool_ram_mib": 512, "reservado_ram_mib": 0, "livre_ram_mib": 512, "folga_host_mib": 150, "origem": "banco do console (soma da RAM dos perfis das instâncias ligadas ou ligando)"}, "medido": {"ram_total_mib": 5877, "ram_disponivel_mib": 738, "cpu_logicas": 8, "cpu_uso_pct": 21, "medido_em": "2026-12-05T01:55:02.843Z", "intervalo_s": 5, "origem": "os.totalmem/os.freemem (GlobalMemoryStatusEx) e os.cpus() no host Windows"}, "cota": {"limite": 1, "usadas": 0}}
+[   1.2s] OK medido do host: 738 MiB livres de 5877
+[   1.2s] OK LEITOR solicitando -> 403 Permissão insuficiente para solicitar desktop virtual.
+[   1.3s] OK perfil inválido -> 400 Perfil inválido.
+[   1.6s] OK solicitar P1 -> 202 Solicitação aceita: LAB-operador-1 (1 vCPU, 192 MiB) em criação. Os dados de conexão aparecem quando o RDP responder.
+[   1.7s] OK mesmo tarefa_id de novo -> 200 repetida=True (Solicitação já registrada: LAB-operador-1 (Solicitada).)
+[   2.0s] OK segunda instância do mesmo usuário -> 409 Cota atingida: cada usuário pode ter 1 instância(s). Exclua a atual para pedir outra.
+[   2.0s]   estado EM_CRIACAO   | Clonando a imagem base (clone linkado)...
+[   5.1s]   estado INICIANDO    | Iniciando em modo headless...
+[  33.9s]   estado DISPONIVEL   | Desktop pronto: handshake RDP confirmado em 192.168.100.101:3389.
+[  33.9s] OK LAB-operador-1 disponível: UUID b659aa78-4196-412c-83c9-f318354ff4db, MAC 08:00:27:60:4b:e7, IP 192.168.100.101, 1 vCPU/192 MiB
+[  33.9s] OK dados de conexão aparecem para o dono após o teste RDP
+[  34.0s] OK LEITOR não vê a instância do operador
+[  34.0s] OK ADMIN vê a instância de todos
+[  34.1s] OK LEITOR tentando excluir -> 403 Acesso negado: a instância é de outro usuário.
+[  34.1s] OK reservado 192/512 MiB; medido instância: {'LAB-operador-1': {'cpu_pct': None, 'ram_usada_mib': None}}
+[  34.7s] OK reconciliação (ADMIN) -> Reconciliação feita: 0 ajuste(s), 0 VM(s) órfã(s). ajustes=[] orfas=[]
+[  34.8s] OK desligar -> 202 Desligar LAB-operador-1: pedido enviado ao agente do host.
+[  34.8s]   estado DESLIGANDO   | Desligando (ACPI)...
+[  40.9s]   estado DESLIGADA    | VM LAB-operador-1 desligada.
+[  40.9s] OK desligada; reserva liberada=True
+[  41.0s] OK iniciar de novo -> 202 Iniciar LAB-operador-1: pedido enviado ao agente do host.
+[  41.0s]   estado INICIANDO    | Ligando...
+[  66.4s]   estado DISPONIVEL   | Desktop pronto: handshake RDP confirmado em 192.168.100.101:3389.
+[  66.5s] OK religada e RDP pronto em 192.168.100.101
+[  66.5s] OK excluir -> 202 Excluir LAB-operador-1: pedido enviado ao agente do host.
+[  69.5s] OK excluída: VM LAB-operador-1 e seu disco diferencial removidos.
+[  69.5s] auditoria (mais recentes):
+    operador | LAB_EXCLUIR | SUCESSO | 485ec9d8-2508-455e-a111-118320dc2385
+    operador | LAB_INICIAR | SUCESSO | 3d51e2e2-2098-48ba-bba0-7c030f026223
+    operador | LAB_DESLIGAR | SUCESSO | 4441ddf1-aa39-447b-986e-856000132ccb
+    admin | LAB_RECONCILIAR | SUCESSO | 00d013a2-0924-492a-9339-e49aefe7d95e
+    leitor | LAB_EXCLUIR | NEGADO | 22f9c343-192c-41d6-9def-a99a4440ab5c
+    operador | LAB_CRIAR | SUCESSO | d8d81964-dd20-497d-929f-bf44fe8a3e11
+    operador | LAB_CRIAR | FALHA | 5a83cf4a-303f-482e-9807-62a11d798456
+    operador | LAB_SOLICITAR | SUCESSO | d8d81964-dd20-497d-929f-bf44fe8a3e11
+    leitor | LAB_CRIAR | NEGADO | 10d40608-5186-4b89-8a1d-d9f106bd9607
+    operador | ACESSO_PAGINA | SUCESSO | 00804103-9bcc-49d9-b32d-80596c41c221
+    operador | LAB_CRIAR | FALHA | 63a18ae7-4221-4689-ac86-6b8c6a97d633
+    leitor | LAB_CRIAR | NEGADO | ccf01f1c-42eb-46be-a88d-21dedcb311c5
+    operador | ACESSO_PAGINA | SUCESSO | 58d2b6dd-4fd8-4dbe-9cb4-2fa164d398d7
+    operador | LAB_CRIAR | FALHA | 5206921e-2f3e-4bf0-ba3e-837b237e03fa
+    leitor | LAB_CRIAR | NEGADO | fcf2daf7-f6ff-493f-9cba-aa93cac6169f
+    operador | ACESSO_PAGINA | SUCESSO | f2c7fc94-35dd-4e18-84cb-39b1036bc68
+    operador | LAB_CRIAR | FALHA | e3aff165-80c5-4328-95ae-4b190c56ec68
+    leitor | LAB_CRIAR | NEGADO | d037c214-4b86-4141-9c4d-eec440901809
+    operador | ACESSO_PAGINA | SUCESSO | 336fec52-02c4-4bd5-8824-d043d609eff9
+    operador | LAB_CRIAR | FALHA | 0e062c72-cd4f-41a0-ba8d-bc97934c573b
+    leitor | LAB_CRIAR | NEGADO | 6fcd3d0a-cd4f-41a0-ba8d-bc97934c573b
+=========== RESUMO TESTE LAB ===========
+OK    GET /lab/ como operador = 200
+OK    catálogo: ['BASE-LINUX-v1'] perfis ['P1', 'P2'] sha256 0a3ed21a97a6a66f…
+OK    medido do host: 738 MiB livres de 5877
+OK    LEITOR solicitando -> 403 Permissão insuficiente para solicitar desktop virtual.
+OK    perfil inválido -> 400 Perfil inválido.
+OK    solicitar P1 -> 202 Solicitação aceita: LAB-operador-1 (1 vCPU, 192 MiB) em criação.
+OK    mesmo tarefa_id de novo -> 200 repetida=True
+OK    segunda instância do mesmo usuário -> 409 Cota atingida
+OK    LAB-operador-1 disponível: UUID b659aa78-4196-412c-83c9-f318354ff4db, MAC 08:00:27:60:4b:e7, IP 192.168.100.101, 1 vCPU/192 MiB
+OK    LEITOR não vê a instância do operador
+OK    ADMIN vê a instância de todos
+OK    LEITOR tentando excluir -> 403
+OK    reservado 192/512 MiB
+OK    reconciliação (ADMIN) concluída
+OK    desligar -> 202
+OK    desligada; reserva liberada=True
+OK    iniciar de novo -> 202
+OK    religada e RDP pronto em 192.168.100.101
+OK    excluir -> 202
+OK    excluída: VM LAB-operador-1 e seu disco diferencial removidos.

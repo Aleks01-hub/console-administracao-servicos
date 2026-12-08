@@ -1,0 +1,98 @@
+
+=== 0. Pré-checagem ===
+  [OK] Projeto /home/aleks/console-n2 | settings: core.settings | WSGI: core.wsgi | usuário: aleks
+  [OK] Python do console: /home/aleks/console-n2/venv/bin/python (Django 6.1.2)
+  [OK] Site atual na porta 80 responde HTTP 200 (será preservado)
+
+=== 1. Backups em /root/backup-seguranca-20261204-065258 ===
+  [OK] Backups de settings.py, urls.py, /etc/apache2 e agent.py + /root/backup-seguranca-20261204-065258/reverter.sh
+
+=== 2. Segredos fora do código (/etc/console-n2/console-n2.env) ===
+  [OK] Nova SECRET_KEY gerada em /etc/console-n2/console-n2.env (600, root)
+
+=== 3. Django: middleware, cookies, sessão e auditoria com filtros ===
+  [OK] Bloco de segurança acrescentado ao fim do settings.py
+  urls.py integrado
+  [OK] python manage.py check (modo HTTPS)
+  [AVISO] check --deploy: 2 aviso(s) restante(s) (HSTS fica desligado de propósito com certificado próprio)
+  [OK] Auditoria: modelo AuditoriaEvento {'data': 'criado_em', 'usuario': 'usuario', 'perfil': 'perfil', 'recurso': 'recurso', 'acao': 'acao', 'resultado': 'resultado', 'detalhes': 'det
+  [OK] collectstatic -> /var/www/console-n2/static
+
+=== 4. gunicorn como serviço systemd (console-n2) ===
+  [OK] gunicorn: /home/aleks/console-n2/venv/bin/gunicorn (gunicorn (version 27.0.1))
+  [AVISO] O código do console usa sudo; NoNewPrivileges não foi aplicado
+  [OK] console-n2 ativo como aleks em 127.0.0.1:8001 (/login/ -> 200)
+
+=== 5. Certificado (CA própria do laboratório + certificado do console) ===
+  [OK] Certificado: subject=C=BR, O=Console N2, CN=console.empresa.test notAfter=Mar  8 09:53:23 2029 GMT 
+
+=== 6. DNS: console.empresa.test no BIND ===
+  [OK] dig console.empresa.test -> 192.168.100.10 (registro já existia)
+
+=== 7. Apache: proxy reverso HTTPS + redirect do HTTP ===
+  [OK] Apache ativo com o site console-n2 (443 aberto; módulos ssl, proxy, proxy_http, headers)
+
+=== 8. Agente: recuperação armada ao parar o apache2 (seção 6) ===
+agent.py integrado
+  [OK] console-agent: parar apache2 arma religamento em 90 s
+
+=== 9. Itens da base cobrados pelo PDF (somente conferência, nada é alterado) ===
+  [OK] FTP: o código calcula hash (sha256/hashlib) junto do módulo FTP (5.1)
+  [FALHA] Postfix: não achei resumo da fila no console (5.2). Fila agora: Mail queue is empty
+  [OK] sshd: PubkeyAuthentication yes | AllowUsers: administrador | MaxAuthTries 6 | PasswordAuthentication yes (sshd_config não foi alterado)
+  [OK] administrador tem 1 chave(s) em authorized_keys
+  [FALHA] SSH por chave: aleks não entra em administrador@192.168.100.10 sem senha/sem aviso de host. Confira a chave do console e o known_hosts de aleks
+  [OK] O código SSH do console não desliga a verificação de host
+
+=== 10. Verificações finais ===
+  [OK] https://console.empresa.test/login/ -> 200 com certificado verificado pela CA
+  [OK] https://192.168.100.10/login/ -> 200 (SAN com o IP)
+  [OK] http://console.empresa.test redireciona: 301 https://console.empresa.test/painel?x=1
+  [OK] Certificado da CA disponível em http://console.empresa.test/certificado.crt
+  [OK] Site da porta 80 preservado (HTTP 200, igual ao de antes)
+  [OK] Cookie CSRF com Secure e SameSite=Lax
+  [OK] Configuração efetiva: SESSION_COOKIE_SECURE=True HTTPONLY=True SAMESITE=Lax CSRF_SECURE=True DEBUG=False inatividade=1800s absoluta=28800s
+  [OK] Limite de login: 6 tentativas erradas de 'teste.bloqueio' -> 200 200 200 200 200 429 (429 = bloqueado por 15 min)
+  [OK] /auditoria/ sem login -> 302 https://console.empresa.test/login/?next=/auditoria/
+
+================ RESUMO ================
+OK     Projeto /home/aleks/console-n2 | settings: core.settings | WSGI: core.wsgi | usuário: aleks
+OK     Python do console: /home/aleks/console-n2/venv/bin/python (Django 6.1.2)
+OK     Site atual na porta 80 responde HTTP 200 (será preservado)
+OK     Backups de settings.py, urls.py, /etc/apache2 e agent.py + /root/backup-seguranca-20261204-065258/reverter.sh
+OK     Nova SECRET_KEY gerada em /etc/console-n2/console-n2.env (600, root)
+OK     Bloco de segurança acrescentado ao fim do settings.py
+OK     python manage.py check (modo HTTPS)
+AVISO  check --deploy: 2 aviso(s) restante(s) (HSTS fica desligado de propósito com certificado próprio)
+OK     Auditoria: modelo AuditoriaEvento {'data': 'criado_em', 'usuario': 'usuario', 'perfil': 'perfil', 'recurso': 'recurso', 'acao': 'acao', 'resultado': 'resultado', 'detalhes': 'det
+OK     collectstatic -> /var/www/console-n2/static
+OK     gunicorn: /home/aleks/console-n2/venv/bin/gunicorn (gunicorn (version 27.0.1))
+AVISO  O código do console usa sudo; NoNewPrivileges não foi aplicado
+OK     console-n2 ativo como aleks em 127.0.0.1:8001 (/login/ -> 200)
+OK     Certificado: subject=C=BR, O=Console N2, CN=console.empresa.test notAfter=Mar  8 09:53:23 2029 GMT 
+OK     dig console.empresa.test -> 192.168.100.10 (registro já existia)
+OK     Apache ativo com o site console-n2 (443 aberto; módulos ssl, proxy, proxy_http, headers)
+OK     console-agent: parar apache2 arma religamento em 90 s
+OK     FTP: o código calcula hash (sha256/hashlib) junto do módulo FTP (5.1)
+FALHA  Postfix: não achei resumo da fila no console (5.2). Fila agora: Mail queue is empty
+OK     sshd: PubkeyAuthentication yes | AllowUsers: administrador | MaxAuthTries 6 | PasswordAuthentication yes (sshd_config não foi alterado)
+OK     administrador tem 1 chave(s) em authorized_keys
+FALHA  SSH por chave: aleks não entra em administrador@192.168.100.10 sem senha/sem aviso de host. Confira a chave do console e o known_hosts de aleks
+OK     O código SSH do console não desliga a verificação de host
+OK     https://console.empresa.test/login/ -> 200 com certificado verificado pela CA
+OK     https://192.168.100.10/login/ -> 200 (SAN com o IP)
+OK     http://console.empresa.test redireciona: 301 https://console.empresa.test/painel?x=1
+OK     Certificado da CA disponível em http://console.empresa.test/certificado.crt
+OK     Site da porta 80 preservado (HTTP 200, igual ao de antes)
+OK     Cookie CSRF com Secure e SameSite=Lax
+OK     Configuração efetiva: SESSION_COOKIE_SECURE=True HTTPONLY=True SAMESITE=Lax CSRF_SECURE=True DEBUG=False inatividade=1800s absoluta=28800s
+OK     Limite de login: 6 tentativas erradas de 'teste.bloqueio' -> 200 200 200 200 200 429 (429 = bloqueado por 15 min)
+OK     /auditoria/ sem login -> 302 https://console.empresa.test/login/?next=/auditoria/
+
+Backups e reverter.sh: /root/backup-seguranca-20261204-065258
+
+Abra no Ubuntu: https://console.empresa.test/  (ou https://192.168.100.10/)
+Para tirar o aviso de certificado no Firefox do Ubuntu: baixe http://console.empresa.test/certificado.crt e importe em
+  Configurações > Privacidade e Segurança > Certificados > Ver certificados > Autoridades > Importar
+  (marque 'Confiar nesta CA para identificar sites'). Sem importar, basta aceitar o aviso uma vez.
+Logs: journalctl -u console-n2 -f   |   /var/log/apache2/console-n2-ssl-*.log

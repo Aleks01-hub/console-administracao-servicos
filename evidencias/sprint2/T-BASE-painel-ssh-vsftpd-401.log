@@ -1,0 +1,30 @@
+16 objects imported automatically (use -v 2 for details).
+
+23:55:11 ===== 1. API sem sessão =====
+23:55:11 GET /api/metricas/ sem login -> 401 {'sucesso': False, 'erro': 'Autenticação necessária.'}
+23:55:11 POST controlar vsftpd sem login -> 401 | vsftpd: active
+23:55:11 ===== 2. SSH MaxAuthTries pelo painel =====
+23:55:12 ler -> 200 {'sucesso': True, 'servico': 'ssh', 'chave': 'MaxAuthTries', 'valor': 'não definido', 'min': 1, 'max': 10, 'tem_backup': False}
+23:55:13 aplicar 4 -> 200 {'sucesso': True, 'mensagem': 'MaxAuthTries: None -> 4 (estado após restart: active).', 'tem_backup': True, 'tarefa_id': 'f9c49b9b-6558-4782-a856-a6bca494cecd'}
+23:55:15 ler de novo -> {'sucesso': True, 'servico': 'ssh', 'chave': 'MaxAuthTries', 'valor': '4', 'min': 1, 'max': 10, 'tem_backup': True}
+23:55:15 sshd: active | nova conexão TCP 22 -> SSH-2.0-OpenSSH_10.0p2 Debian-7+deb13u4
+23:55:16 restaurar 6 -> 200 {'sucesso': True, 'mensagem': 'MaxAuthTries: 4 -> 6 (estado após restart: active).', 'tem_backup': True, 'tarefa_id': 'e7e5c712-6d4f-4c3a-aee5-64e25ef4f40c'}
+23:55:18 ler final -> {'sucesso': True, 'servico': 'ssh', 'chave': 'MaxAuthTries', 'valor': '6', 'min': 1, 'max': 10, 'tem_backup': True} | sshd: active | SSH-2.0-OpenSSH_10.0p2 Debian-7+deb13u4
+23:55:18 ===== 3. vsftpd parar e iniciar pelo painel =====
+23:55:18 antes: vsftpd active
+23:55:20 parar -> 200 {'sucesso': True, 'servico': 'vsftpd', 'estado': 'inactive', 'tarefa_id': 'b360667b-0645-430c-971d-22fbbd1b88db', 'tarefa_estado': 'CONCLUIDA'}
+23:55:21 systemctl is-active vsftpd -> inactive
+23:55:22 iniciar -> 200 {'sucesso': True, 'servico': 'vsftpd', 'estado': 'active', 'tarefa_id': 'a56bd1f3-9b3f-4b1a-b584-6a72bc43e8b5', 'tarefa_estado': 'CONCLUIDA'}
+23:55:23 systemctl is-active vsftpd -> active
+23:55:23 ===== 4. Excluir VMs do laboratório que ainda estão ligadas =====
+23:55:23 ===== 5. Auditoria (últimos eventos) =====
+23:55:23    admin SERVICE_START SUCESSO a56bd1f3-9b3f-4b1a-b584-6a72bc43e8b5
+23:55:23    admin SERVICE_STOP SUCESSO b360667b-0645-430c-971d-22fbbd1b88db
+23:55:23    admin CONFIG_APLICAR SUCESSO e7e5c712-6d4f-4c3a-aee5-64e25ef4f40c
+23:55:23    admin CONFIG_APLICAR SUCESSO f9c49b9b-6558-4782-a856-a6bca494cecd
+23:55:23    admin LOGIN SUCESSO bc2c58e0-ae48-44b4-a94c-b0fa0c3cfa5a
+23:55:23    admin SERVICE_STOP FALHA a0609518-0be0-46a6-b2a5-2603f8948746
+23:55:23    admin DHCP_CRIAR FALHA e96e0198-2d54-40b2-a8c3-f70a6bbc40cd
+23:55:23    admin DHCP_CRIAR FALHA 1bba997a-5b92-4e6b-b8c4-102edf2672c5
+23:55:23    admin DHCP_CRIAR FALHA c2224c12-7a26-4e6b-af36-0a3bc2b27cb2
+23:55:23    admin DHCP_RESTAURAR SUCESSO 92746b0b-7fbb-4f0a-9618-d1ac4f55484a

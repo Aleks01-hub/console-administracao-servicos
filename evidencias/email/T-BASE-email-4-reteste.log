@@ -1,0 +1,12 @@
+16 objects imported automatically (use -v 2 for details).
+
+======================================================================
+T-BASE e-mail (aluno -> suporte) apos a correcao 5b7c65a
+Enviados do aluno antes: 1
+1) senha errada: HTTP 401 sucesso=False msg='Usuário ou senha do remetente incorretos. Nada foi enviado.'
+   Enviados do aluno depois: 1 (esperado igual)
+2) senha certa:  HTTP 500 sucesso=False aviso=None msg='Erro SMTP: [Errno 111] Connection refused'
+   Enviados do aluno depois: 1 (esperado +1)
+   ultimos assuntos em Enviados: ['Subject: Teste N2 Console']
+RESULTADO: VERIFICAR
+======================================================================

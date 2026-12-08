@@ -1,0 +1,26 @@
+== conferindo se os arquivos atuais são os do commit 4a7d739
+igual  console/models.py
+igual  console/views.py
+igual  console/views_redes.py
+igual  console/views_lb.py
+igual  console/templates/console/email.html
+== backup em /home/aleks/backup-correcoes-2026-12-06
+== copiando arquivos novos
+'/home/aleks/deploy1/novo/./console/models.py' -> '/home/aleks/console-n2/./console/models.py'
+'/home/aleks/deploy1/novo/./console/templates/console/email.html' -> '/home/aleks/console-n2/./console/templates/console/email.html'
+'/home/aleks/deploy1/novo/./console/tests.py' -> '/home/aleks/console-n2/./console/tests.py'
+'/home/aleks/deploy1/novo/./console/views.py' -> '/home/aleks/console-n2/./console/views.py'
+'/home/aleks/deploy1/novo/./console/views_lb.py' -> '/home/aleks/console-n2/./console/views_lb.py'
+'/home/aleks/deploy1/novo/./console/views_redes.py' -> '/home/aleks/console-n2/./console/views_redes.py'
+'/home/aleks/deploy1/teste_dns_idempotencia.py' -> '/home/aleks/teste_dns_idempotencia.py'
+== manage.py check
+System check identified no issues (0 silenced).
+== testes automatizados
+OK
+Destroying test database for alias 'default'...
+Found 7 test(s).
+System check identified no issues (0 silenced).
+== recarregando gunicorn
+HUP enviado
+console HTTPS: 200
+== FIM OK

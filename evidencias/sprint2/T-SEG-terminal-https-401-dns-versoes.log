@@ -1,0 +1,68 @@
+2026-12-05 02:56:39 UTC
+servidor-n2-teste
+
+===== HTTPS do console e redirecionamento =====
+HTTP/1.1 302 Found
+Date: Sat, 05 Dec 2026 02:56:39 GMT
+Server: gunicorn
+Content-Type: text/html; charset=utf-8
+Location: /login/?next=/
+X-Frame-Options: DENY
+Vary: Cookie
+X-Content-Type-Options: nosniff
+HTTP/1.1 200 OK
+Date: Sat, 05 Dec 2026 02:56:39 GMT
+Server: Apache/2.4.68 (Debian)
+Last-Modified: Wed, 21 Oct 2026 14:06:59 GMT
+
+===== Cookies seguros (CSRF na tela de login) =====
+Set-Cookie: csrftoken=<omitido>; expires=Sat, 04 Dec 2027 02:56:39 GMT; HttpOnly; Max-Age=31449600; Path=/; SameSite=Lax; Secure
+
+===== API sem sessão (pelo Apache) -> 401 =====
+{"sucesso": false, "erro": "Autenticação necessária."}  HTTP 401
+
+===== console-agent (127.0.0.1:9001) com token errado -> 401 =====
+{"sucesso": false, "erro": "Token inválido."}  HTTP 401
+
+===== agente do laboratório (Windows, 10.0.2.2:9101) com token errado -> 401 =====
+{"sucesso":false,"erro":"Token inválido."}  HTTP 401
+
+===== DNS: escuta só em 127.0.0.1 e 192.168.100.10 (não na NAT 10.0.2.15) =====
+UNCONN 0      0      192.168.100.10:53         0.0.0.0:*   
+UNCONN 0      0      192.168.100.10:53         0.0.0.0:*   
+UNCONN 0      0           127.0.0.1:53         0.0.0.0:*   
+UNCONN 0      0           127.0.0.1:53         0.0.0.0:*   
+192.168.100.10
+consulta pelo IP da NAT (10.0.2.15):
+;; communications error to 10.0.2.15#53: connection refused
+;; no servers could be reached
+recursão para nome externo pelo IP do laboratório:
+;; ->>HEADER<<- opcode: QUERY, status: SERVFAIL, id: 2927
+;; flags: qr rd ra; QUERY: 1, ANSWER: 0, AUTHORITY: 0, ADDITIONAL: 1
+; EDNS: version: 0, flags:; udp: 1232
+
+===== Versões =====
+Django 6.1.2
+gunicorn (version 27.0.1)
+Python 3.13.5
+BIND 9.20.30-1~deb13u1-Debian (Stable Release) <id:>
+2.6.3
+Server version: Apache/2.4.68 (Debian)
+Postfix 3.10.13
+Dovecot /home/aleks/ev/evidencias_terminal.sh: line 31: dovecot: command not found
+OpenSSH_10.0p2 Debian-7+deb13u4, OpenSSL 3.5.7 9 Jun 2026
+HAProxy version 3.0.11-1+deb13u5 2026/11/18 - https://haproxy.org/
+Debian 13.6
+
+===== Estado dos serviços =====
+apache2            active
+console-n2         active
+console-agent      active
+named              active
+kea-dhcp4-server   active
+vsftpd             active
+postfix            active
+dovecot            active
+ssh                active
+haproxy            active
+FIM-TERMINAL
