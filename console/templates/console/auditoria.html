@@ -1,0 +1,31 @@
+{% extends "console/n2_base.html" %}
+{% load static %}
+{# n2-layout-convertida: tela antiga convertida para o layout do mockup (console/n2_base.html). Original no backup. #}
+{% block n2_titulo %}Auditoria - Console N2{% endblock %}
+{% block n2_head %}<link rel="stylesheet" href="{% static 'console/css/style.css' %}">
+<style>
+        .aud-wrap { overflow-x: auto; margin-top: 12px; }
+        .aud-wrap table { width: 100%; border-collapse: collapse; font-size: 0.84rem; min-width: 760px; }
+        .aud-wrap th, .aud-wrap td { padding: 9px; border-bottom: 1px solid var(--border); text-align: left; }
+        .badge-ok { background: #dcfce7; color: #166534; padding: 3px 8px; border-radius: 5px; font-weight: 600; }
+        .badge-err { background: #fee2e2; color: #991b1b; padding: 3px 8px; border-radius: 5px; font-weight: 600; }
+    </style>{% endblock %}
+{% block n2_h1 %}Auditoria Persistente{% endblock %}
+{% block n2_sub %}Registros imutáveis{% endblock %}
+{% block n2_conteudo %}
+<section class="panel">
+  <div class="panel-header"><h3>Eventos ({{ perfil }})</h3><span>Somente leitura</span></div>
+  <div class="aud-wrap"><table>
+    <thead><tr><th>Data/Hora</th><th>Usuário</th><th>Perfil</th><th>Recurso</th><th>Ação</th><th>Resultado</th><th>Detalhes</th></tr></thead>
+    <tbody>
+    {% for ev in eventos %}
+    <tr><td>{{ ev.criado_em|date:"d/m H:i:s" }}</td><td><strong>{{ ev.usuario }}</strong></td><td>{{ ev.perfil }}</td><td>{{ ev.recurso }}</td><td>{{ ev.acao }}</td><td><span class="{% if ev.resultado == 'SUCESSO' %}badge-ok{% else %}badge-err{% endif %}">{{ ev.resultado }}</span></td><td style="font-size:0.78rem;">{{ ev.detalhes }}</td></tr>
+    {% empty %}<tr><td colspan="7">Nenhum evento registrado.</td></tr>{% endfor %}
+    </tbody>
+  </table></div>
+</section>
+
+{% endblock %}
+{% block n2_scripts %}
+
+{% endblock %}

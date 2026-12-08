@@ -1,0 +1,45 @@
+{% extends "console/n2_base.html" %}
+{% load static %}
+{# n2-layout-adaptador: telas novas (DNS, DHCP, Balanceamento, Auditoria) no layout do mockup #}
+{% block n2_head %}<style>
+.n2-pagina .ctx{display:none}
+.n2-pagina .msg{display:none;margin:0 0 14px}
+.n2-pagina .ok{background:#dcfce7;color:#14532d;display:block}.n2-pagina .erro{background:#fee2e2;color:#7f1d1d;display:block}.n2-pagina .pend{background:#fef9c3;color:#713f12;display:block}
+.n2-pagina .desatualizado{color:#b45309;font-weight:700}
+.n2-pagina form.linha{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+</style>{% endblock %}
+{% block n2_avisos %}<form style="display:none">{% csrf_token %}</form><div id="aviso" class="msg" role="status" aria-live="polite"></div>{% endblock %}
+{% block n2_js_base %}<script>
+window.PERFIL_ATUAL = "{{ perfil|escapejs }}";
+const PODE_ESCREVER = ["ADMIN","OPERADOR"].includes(window.PERFIL_ATUAL);
+function csrf(){ return document.querySelector("[name=csrfmiddlewaretoken]").value; }
+function aviso(texto, tipo){ const a=document.getElementById("aviso"); a.className="msg "+tipo; a.textContent=texto; }
+function el(tag, txt, attrs){ const e=document.createElement(tag); if(txt!==undefined) e.textContent=txt; Object.assign(e, attrs||{}); return e; }
+async function apiGet(url, params){
+  const r = await fetch(url+"?"+new URLSearchParams(params), {credentials:"same-origin"});
+  if (r.status===401 || r.redirected){ location.href="/login/"; throw new Error("sessão expirada"); }
+  return [r.status, await r.json()];
+}
+async function apiPost(url, params, confirmacao){
+  if (confirmacao && !confirm(confirmacao)) return null;
+  const f = new FormData(); for (const [k,v] of Object.entries(params)) f.append(k, v);
+  f.append("tarefa_id", crypto.randomUUID ? crypto.randomUUID() : ([1e7]+-1e3+-4e3+-8e3+-1e11).replace(/[018]/g,c=>(c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>c/4).toString(16)));
+  aviso("Ação pendente: aguardando confirmação do servidor...", "pend");
+  const r = await fetch(url, {method:"POST", headers:{"X-CSRFToken":csrf()}, body:f, credentials:"same-origin"});
+  if (r.status===401){ location.href="/login/"; return null; }
+  const d = await r.json();
+  const id = d.tarefa_id ? ` [tarefa ${d.tarefa_id.slice(0,8)} · ${d.tarefa_estado}]` : "";
+  if (d.sucesso) aviso((d.mensagem||"Concluído.")+(d.aviso? " "+d.aviso:"")+id, "ok");
+  else aviso((d.erro||"Falha.")+(d.validacao? " — "+d.validacao:"")+id, "erro");
+  return d;
+}
+// Polling de status (5 s) com marcação de dados desatualizados após 3 falhas
+function iniciarPolling(url, render){
+  let falhas=0;
+  async function ciclo(){
+    try { const [c,d]=await apiGet(url,{op:"status"}); if(!d.sucesso) throw 0; falhas=0; render(d,false); window.n2Status && n2Status(true); }
+    catch(e){ falhas++; if(falhas>=3){ render(null,true); window.n2Status && n2Status(false); } }
+  }
+  ciclo(); setInterval(ciclo, 5000);
+}
+</script>{% endblock %}

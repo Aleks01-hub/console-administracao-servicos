@@ -1,0 +1,272 @@
+{% extends "console/n2_base.html" %}
+{% load static %}
+{# n2-layout-convertida: tela antiga convertida para o layout do mockup (console/n2_base.html). Original no backup. #}
+{% block n2_titulo %}Arquivos FTP - Console Integrado de Serviços{% endblock %}
+{% block n2_head %}<link rel="stylesheet" href="{% static 'console/css/style.css' %}">
+<style>
+        .ftp-content { display: grid; gap: 20px; }
+        .ftp-table-wrap { overflow-x: auto; margin-top: 12px; }
+        .ftp-table-wrap table { width: 100%; border-collapse: collapse; min-width: 620px; }
+        .ftp-table-wrap th, .ftp-table-wrap td { padding: 10px; border-bottom: 1px solid var(--border); text-align: left; font-size: 0.88rem; }
+        .btn { background: var(--primary); color: #fff; border: none; padding: 9px 16px; border-radius: 7px; cursor: pointer; font-weight: 600; }
+        .btn:hover { opacity: 0.9; }
+        .btn:disabled { background: #94a3b8; cursor: not-allowed; }
+        .mensagem { margin-top: 10px; font-weight: 600; }
+        .sucesso { color: #16a34a; }
+        .erro { color: #dc2626; }
+        .pendente { color: #64748b; }
+    </style>{% endblock %}
+{% block n2_h1 %}Arquivos FTP{% endblock %}
+{% block n2_sub %}Transferência e publicação via vsftpd e Apache{% endblock %}
+{% block n2_conteudo %}
+<div class="ftp-content">
+        <section class="panel">
+            <div class="panel-header"><h3>Enviar arquivo via FTP (vsftpd)</h3><span>Upload para /srv/portal/arquivos</span></div>
+            {% if pode_escrever %}
+            <form id="formUpload" method="POST" enctype="multipart/form-data" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px;">
+                {% csrf_token %}
+                <input type="file" id="arquivoInput" name="arquivoInput" required>
+                <button type="submit" class="btn" id="btnUpload">Fazer Upload</button>
+            </form>
+            {% else %}
+            <p style="color:#b45309;font-weight:600;margin-top:10px;">Modo somente leitura ({{ perfil }}): envio de arquivos desabilitado.</p>
+            {% endif %}
+            <p id="msgStatus" class="mensagem"></p>
+        </section>
+        <section class="panel">
+            <div class="panel-header"><h3>Arquivos publicados no Apache</h3><span>/srv/portal/arquivos</span></div>
+            <div class="ftp-table-wrap">
+                <table>
+                    <thead><tr><th>Nome do Arquivo</th><th>Tamanho</th><th>Link HTTP (N1)</th><th>Ações FTP</th></tr></thead>
+                    <tbody id="tabelaArquivos"><tr><td colspan="4">Carregando arquivos...</td></tr></tbody>
+                </table>
+            </div>
+            <p id="msgListagem" class="mensagem"></p>
+        </section>
+    </div>
+
+{% endblock %}
+{% block n2_scripts %}
+<script>
+        // LISTAR ARQUIVOS DO FTP
+
+        async function carregarArquivos() {
+            const tbody = document.getElementById('tabelaArquivos');
+
+            tbody.innerHTML = `
+                <tr>
+                    <td colspan="4">Carregando arquivos...</td>
+                </tr>
+            `;
+
+            try {
+                const resposta = await fetch('/api/ftp/listar/');
+                const data = await resposta.json();
+
+                tbody.innerHTML = '';
+
+                if (!resposta.ok || !data.sucesso) {
+                    const tr = document.createElement('tr');
+                    const td = document.createElement('td');
+
+                    td.colSpan = 4;
+                    td.textContent = data.erro || 'Erro ao consultar FTP.';
+
+                    tr.appendChild(td);
+                    tbody.appendChild(tr);
+                    return;
+                }
+
+                if (!data.arquivos || data.arquivos.length === 0) {
+                    const tr = document.createElement('tr');
+                    const td = document.createElement('td');
+
+                    td.colSpan = 4;
+                    td.textContent = 'Nenhum arquivo encontrado.';
+
+                    tr.appendChild(td);
+                    tbody.appendChild(tr);
+                    return;
+                }
+
+                data.arquivos.forEach(arquivo => {
+                    const tr = document.createElement('tr');
+
+                    const nome = document.createElement('td');
+                    nome.textContent = arquivo.nome;
+
+                    const tamanho = document.createElement('td');
+                    tamanho.textContent = arquivo.tamanho;
+
+                    const link = document.createElement('td');
+                    const anchor = document.createElement('a');
+
+                    anchor.href = arquivo.url_http;
+                    anchor.target = '_blank';
+                    anchor.rel = 'noopener noreferrer';
+                    anchor.textContent = 'Abrir no Apache';
+
+                    link.appendChild(anchor);
+
+                    const download = document.createElement('td');
+
+                    const botao = document.createElement('button');
+                    botao.className = 'btn';
+                    botao.textContent = 'Baixar';
+
+                    botao.addEventListener('click', () => {
+                        baixarArquivo(arquivo.nome, botao);
+                    });
+
+                    download.appendChild(botao);
+                    if ({{ pode_escrever|yesno:"true,false" }}) {
+                        const btnDel = document.createElement("button");
+                        btnDel.className = "btn";
+                        btnDel.style.cssText = "background:#dc2626;color:#fff;margin-left:6px;";
+                        btnDel.textContent = "Excluir";
+                        btnDel.onclick = async () => {
+                            if (!confirm("Remover " + arquivo.nome + "?")) return;
+                            const fd = new FormData();
+                            fd.append("nome", arquivo.nome);
+                            const csrf = document.querySelector("[name=csrfmiddlewaretoken]").value;
+                            const r = await fetch("/api/ftp/remover/", {method:"POST", headers:{"X-CSRFToken":csrf}, body:fd});
+                            const d = await r.json();
+                            if (!r.ok || !d.sucesso) return alert(d.erro || "Erro ao remover.");
+                            carregarArquivos();
+                        };
+                        download.appendChild(btnDel);
+                    }
+
+                    tr.appendChild(nome);
+                    tr.appendChild(tamanho);
+                    tr.appendChild(link);
+                    tr.appendChild(download);
+
+                    tbody.appendChild(tr);
+                });
+
+            } catch (erro) {
+                tbody.innerHTML = '';
+
+                const tr = document.createElement('tr');
+                const td = document.createElement('td');
+
+                td.colSpan = 4;
+                td.textContent = 'Erro de comunicação com o servidor.';
+
+                tr.appendChild(td);
+                tbody.appendChild(tr);
+            }
+        }
+
+        // BAIXAR ARQUIVO DIRETAMENTE DO FTP
+
+        async function baixarArquivo(nome, botao) {
+            botao.disabled = true;
+            botao.textContent = 'Baixando...';
+
+            try {
+                const url = '/api/ftp/baixar/?nome=' + encodeURIComponent(nome);
+
+                const resposta = await fetch(url);
+
+                if (!resposta.ok) {
+                    let mensagem = 'Falha no download.';
+
+                    try {
+                        const erro = await resposta.json();
+                        mensagem = erro.erro || mensagem;
+                    } catch (_) {}
+
+                    throw new Error(mensagem);
+                }
+
+                const blob = await resposta.blob();
+                const urlArquivo = URL.createObjectURL(blob);
+
+                const link = document.createElement('a');
+
+                link.href = urlArquivo;
+                link.download = nome;
+
+                document.body.appendChild(link);
+                link.click();
+                link.remove();
+
+                setTimeout(() => {
+                    URL.revokeObjectURL(urlArquivo);
+                }, 1000);
+
+            } catch (erro) {
+                alert('Erro ao baixar arquivo: ' + erro.message);
+
+            } finally {
+                botao.disabled = false;
+                botao.textContent = 'Baixar';
+            }
+        }
+
+        // ENVIAR ARQUIVO PARA O FTP
+
+        document.getElementById('formUpload')?.addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const arquivo = document.getElementById('arquivoInput').files[0];
+
+            const mensagem = document.getElementById('msgStatus');
+            const botao = document.getElementById('btnUpload');
+
+            if (!arquivo) {
+                mensagem.textContent = 'Selecione um arquivo.';
+                mensagem.className = 'mensagem erro';
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append('arquivoInput', arquivo);
+
+            const csrfToken = document.querySelector(
+                '[name=csrfmiddlewaretoken]'
+            ).value;
+
+            mensagem.textContent = 'Enviando arquivo para o FTP...';
+            mensagem.className = 'mensagem pendente';
+
+            botao.disabled = true;
+
+            try {
+                const resposta = await fetch('/api/ftp/upload/', {
+                    method: 'POST',
+                    headers: {
+                        'X-CSRFToken': csrfToken
+                    },
+                    body: formData
+                });
+
+                const data = await resposta.json();
+
+                if (!resposta.ok || !data.sucesso) {
+                    throw new Error(data.erro || 'Falha no upload.');
+                }
+
+                mensagem.textContent = 'Upload concluído: ' + data.arquivo;
+                mensagem.className = 'mensagem sucesso';
+
+                document.getElementById('formUpload').reset();
+
+                await carregarArquivos();
+
+            } catch (erro) {
+                mensagem.textContent = 'Erro: ' + erro.message;
+                mensagem.className = 'mensagem erro';
+
+            } finally {
+                botao.disabled = false;
+            }
+        });
+
+        // CARREGAR AO ABRIR A PÁGINA
+
+        carregarArquivos();
+    </script>
+{% endblock %}

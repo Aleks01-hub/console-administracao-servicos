@@ -1,0 +1,346 @@
+{% extends "console/n2_base.html" %}
+{% load static %}
+{# n2-layout-convertida: tela antiga convertida para o layout do mockup (console/n2_base.html). Original no backup. #}
+{% block n2_titulo %}Acesso SSH - Console Integrado de Serviços{% endblock %}
+{% block n2_head %}<link rel="stylesheet" href="{% static 'console/css/style.css' %}">
+<style>
+        .ssh-content {
+            display: grid;
+            gap: 20px;
+        }
+
+        .ssh-info {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin: 20px 0;
+        }
+
+        .ssh-info-item {
+            background: var(--background);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 14px;
+            flex: 1;
+            min-width: 180px;
+        }
+
+        .ssh-info-item span {
+            display: block;
+            color: var(--muted);
+            font-size: 0.85rem;
+            margin-bottom: 6px;
+        }
+
+        .ssh-info-item strong {
+            color: var(--text);
+            font-size: 1rem;
+        }
+
+        .ssh-form {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            align-items: center;
+            margin-top: 18px;
+        }
+
+        .ssh-form input {
+            flex: 1;
+            min-width: 220px;
+            padding: 12px;
+            border: 1px solid var(--border);
+            border-radius: 7px;
+            font-size: 0.95rem;
+        }
+
+        .ssh-button {
+            border: none;
+            border-radius: 7px;
+            padding: 12px 18px;
+            cursor: pointer;
+            font-weight: 600;
+            background: var(--primary);
+            color: white;
+        }
+
+        .ssh-button:hover {
+            opacity: 0.9;
+        }
+
+        .ssh-button.secondary {
+            background: #64748b;
+        }
+
+        .ssh-button.danger {
+            background: #dc2626;
+        }
+
+        .ssh-status {
+            margin-top: 15px;
+            padding: 12px;
+            border-radius: 7px;
+            display: none;
+        }
+
+        .ssh-status.success {
+            display: block;
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .ssh-status.error {
+            display: block;
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .ssh-description {
+            color: var(--muted);
+            line-height: 1.6;
+            margin-top: 10px;
+        }
+    </style>{% endblock %}
+{% block n2_h1 %}Acesso SSH{% endblock %}
+{% block n2_sub %}Gerenciamento remoto do servidor{% endblock %}
+{% block n2_conteudo %}
+<div class="ssh-content">
+
+        <section class="panel">
+            <div class="panel-header">
+                <h3>Identificação do servidor</h3>
+                <span>Informações do sistema</span>
+            </div>
+
+            <div class="ssh-info">
+                <div class="ssh-info-item">
+                    <span>Servidor</span>
+                    <strong id="hostnameAtual">Consultando...</strong>
+                </div>
+
+                <div class="ssh-info-item">
+                    <span>Endereço IP</span>
+                    <strong>192.168.100.10</strong>
+                </div>
+
+                <div class="ssh-info-item">
+                    <span>Estado</span>
+                    <strong id="estadoSSH">Verificando...</strong>
+                </div>
+            </div>
+
+            <button type="button" class="ssh-button secondary"
+                    onclick="consultarHostname()">
+                ↻ Consultar novamente
+            </button>
+
+            <div id="statusConsulta" class="ssh-status"></div>
+        </section>
+
+        <section class="panel">
+            <div class="panel-header">
+                <h3>Alterar hostname</h3>
+                <span>Operação administrativa</span>
+            </div>
+
+            <p class="ssh-description">
+                Permite modificar o nome de identificação do servidor.
+                Utilize letras, números e hífens, sem espaços.
+                Essa operação é restrita ao perfil ADMIN.
+            </p>
+
+            {% if pode_alterar_hostname %}<form id="formSSH" class="ssh-form">
+                {% csrf_token %}
+
+                <input
+                    type="text"
+                    id="novoNome"
+                    name="novo_nome"
+                    placeholder="Ex.: servidor-n2-principal"
+                    maxlength="63"
+                    required
+                >
+
+                <button type="submit" class="ssh-button">
+                    Alterar hostname
+                </button>
+            </form>{% else %}<p style=\"color:#b45309;font-weight:600;\">Modo consulta ({{ perfil }}): apenas administradores podem alterar o hostname.</p>{% endif %}
+
+            <div id="statusAlteracao" class="ssh-status"></div>
+        </section>
+
+        <section class="panel">
+            <div class="panel-header">
+                <h3>Restaurar configuração</h3>
+                <span>Operação administrativa</span>
+            </div>
+
+            <p class="ssh-description">
+                Restaura o nome original do servidor para
+                <strong>servidor-n2-teste</strong>.
+            </p>
+
+            {% if pode_alterar_hostname %}<button type="button" class="ssh-button danger"
+                    onclick="restaurarHostname()">
+                Restaurar hostname original
+            </button>{% endif %}
+
+            <div id="statusRestauracao" class="ssh-status"></div>
+        </section>
+
+    </div>
+
+{% endblock %}
+{% block n2_scripts %}
+<script>
+    const endpointSSH = '/api/ssh/hostname/';
+
+    function mostrarStatus(elementoId, mensagem, sucesso) {
+        const elemento = document.getElementById(elementoId);
+
+        elemento.textContent = mensagem;
+        elemento.className = 'ssh-status ' + (sucesso ? 'success' : 'error');
+    }
+
+    async function consultarHostname() {
+        const hostname = document.getElementById('hostnameAtual');
+        const estado = document.getElementById('estadoSSH');
+
+        hostname.textContent = 'Consultando...';
+        estado.textContent = 'Verificando...';
+
+        try {
+            const resposta = await fetch(endpointSSH, {
+                method: 'GET',
+                credentials: 'same-origin'
+            });
+
+            const dados = await resposta.json();
+
+            if (!resposta.ok || !dados.sucesso) {
+                throw new Error(dados.erro || 'Falha na consulta.');
+            }
+
+            hostname.textContent = dados.hostname_atual;
+            estado.textContent = 'ONLINE';
+
+            mostrarStatus(
+                'statusConsulta',
+                'Hostname consultado com sucesso.',
+                true
+            );
+
+        } catch (erro) {
+            hostname.textContent = 'Indisponível';
+            estado.textContent = 'ERRO';
+
+            mostrarStatus(
+                'statusConsulta',
+                erro.message,
+                false
+            );
+        }
+    }
+
+    async function enviarAcao(acao, dadosExtras = {}) {
+        const formulario = document.getElementById('formSSH');
+        const csrfToken = formulario.querySelector(
+            '[name=csrfmiddlewaretoken]'
+        ).value;
+
+        const dados = new FormData();
+        dados.append('acao', acao);
+
+        Object.entries(dadosExtras).forEach(([chave, valor]) => {
+            dados.append(chave, valor);
+        });
+
+        const resposta = await fetch(endpointSSH, {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': csrfToken
+            },
+            body: dados,
+            credentials: 'same-origin'
+        });
+
+        const resultado = await resposta.json();
+
+        if (!resposta.ok || !resultado.sucesso) {
+            throw new Error(
+                resultado.erro || 'Não foi possível executar a operação.'
+            );
+        }
+
+        return resultado;
+    }
+
+    document.getElementById('formSSH')?.addEventListener(
+        'submit',
+        async function(evento) {
+            evento.preventDefault();
+
+            const novoNome = document.getElementById('novoNome').value.trim();
+
+            if (!novoNome) {
+                mostrarStatus(
+                    'statusAlteracao',
+                    'Informe o novo hostname.',
+                    false
+                );
+                return;
+            }
+
+            try {
+                const resultado = await enviarAcao('alterar', {
+                    novo_nome: novoNome
+                });
+
+                mostrarStatus(
+                    'statusAlteracao',
+                    resultado.mensagem,
+                    true
+                );
+
+                document.getElementById('novoNome').value = '';
+
+                await consultarHostname();
+
+            } catch (erro) {
+                mostrarStatus(
+                    'statusAlteracao',
+                    erro.message,
+                    false
+                );
+            }
+        }
+    );
+
+    async function restaurarHostname() {
+        if (!confirm('Deseja realmente restaurar o hostname original?')) {
+            return;
+        }
+
+        try {
+            const resultado = await enviarAcao('restaurar');
+
+            mostrarStatus(
+                'statusRestauracao',
+                resultado.mensagem,
+                true
+            );
+
+            await consultarHostname();
+
+        } catch (erro) {
+            mostrarStatus(
+                'statusRestauracao',
+                erro.message,
+                false
+            );
+        }
+    }
+
+    consultarHostname();
+</script>
+{% endblock %}

@@ -1,0 +1,43 @@
+{% extends "console/_redes_base.html" %}
+{% block n2_titulo %}Auditoria · Console N2{% endblock %}
+{% block n2_h1 %}Auditoria persistente{% endblock %}
+{% block n2_sub %}Registros somente leitura{% if not negado %} · escopo: {{ escopo }}{% endif %}{% endblock %}
+{% block n2_conteudo %}
+{% if negado %}
+<section class="card" role="alert"><h2>Não autorizado</h2>
+  <p>O perfil {{ perfil }} não consulta a auditoria. A tentativa foi registrada.</p></section>
+{% else %}
+<section class="card" aria-labelledby="t-filtros">
+  <h2 id="t-filtros">Filtros</h2>
+  <form method="get" class="linha" aria-label="Filtrar eventos">
+    {% if perfil == "ADMIN" %}<label>Usuário <input name="usuario" value="{{ filtros.usuario }}" size="10"></label>{% endif %}
+    <label>Recurso <select name="recurso"><option value="">todos</option>
+      {% for o in opcoes.recurso %}<option {% if o == filtros.recurso %}selected{% endif %}>{{ o }}</option>{% endfor %}</select></label>
+    <label>Ação <input name="acao" value="{{ filtros.acao }}" size="12" placeholder="LOGIN"></label>
+    <label>Resultado <select name="resultado"><option value="">todos</option>
+      {% for o in opcoes.resultado %}<option {% if o == filtros.resultado %}selected{% endif %}>{{ o }}</option>{% endfor %}</select></label>
+    <label>De <input type="date" name="de" value="{{ filtros.de }}"></label>
+    <label>Até <input type="date" name="ate" value="{{ filtros.ate }}"></label>
+    <label>Texto <input name="q" value="{{ filtros.q }}" size="12" placeholder="nos detalhes"></label>
+    <button type="submit">Filtrar</button>
+    <a href="/auditoria/">Limpar</a>
+    <a href="?{{ qs }}{% if qs %}&amp;{% endif %}formato=csv">Exportar CSV</a>
+  </form>
+</section>
+<section class="card" aria-labelledby="t-ev">
+  <h2 id="t-ev">Eventos ({{ total }})</h2>
+  {% if linhas %}
+  <table><thead><tr><th>Data/hora</th><th>Usuário</th><th>Perfil</th><th>Recurso</th><th>Ação</th><th>Resultado</th><th>Detalhes</th><th>Correlação</th></tr></thead>
+  <tbody>{% for l in linhas %}<tr><td>{{ l.data }}</td><td><b>{{ l.usuario }}</b></td><td>{{ l.perfil }}</td><td>{{ l.recurso }}</td>
+    <td>{{ l.acao }}</td><td>{{ l.resultado }}</td><td>{{ l.detalhes|truncatechars:220 }}</td><td>{{ l.correlacao|truncatechars:10 }}</td></tr>{% endfor %}</tbody></table>
+  <nav aria-label="Paginação" style="margin-top:12px;display:flex;gap:12px;align-items:center;font-size:13px">
+    {% if pagina.has_previous %}<a href="?{{ qs }}{% if qs %}&amp;{% endif %}pagina=1">« primeira</a>
+      <a href="?{{ qs }}{% if qs %}&amp;{% endif %}pagina={{ pagina.previous_page_number }}">‹ anterior</a>{% endif %}
+    <span>Página {{ pagina.number }} de {{ pagina.paginator.num_pages }}</span>
+    {% if pagina.has_next %}<a href="?{{ qs }}{% if qs %}&amp;{% endif %}pagina={{ pagina.next_page_number }}">próxima ›</a>
+      <a href="?{{ qs }}{% if qs %}&amp;{% endif %}pagina={{ pagina.paginator.num_pages }}">última »</a>{% endif %}
+  </nav>
+  {% else %}<p>Nenhum evento encontrado com esses filtros.</p>{% endif %}
+</section>
+{% endif %}
+{% endblock %}

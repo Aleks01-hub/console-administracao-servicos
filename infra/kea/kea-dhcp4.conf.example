@@ -1,0 +1,29 @@
+{
+  "Dhcp4": {
+    "interfaces-config": { "interfaces": [ "INTERFACE_INTERNA" ] },
+    "control-socket": { "socket-type": "unix", "socket-name": "/run/kea/kea4-ctrl-socket" },
+    "lease-database": { "type": "memfile", "persist": true, "name": "/var/lib/kea/kea-leases4.csv", "lfc-interval": 3600 },
+    "valid-lifetime": 600,
+    "renew-timer": 300,
+    "rebind-timer": 525,
+    "authoritative": true,
+    "subnet4": [
+      {
+        "id": 1,
+        "subnet": "192.168.100.0/24",
+        "pools": [ { "pool": "192.168.100.100 - 192.168.100.150" } ],
+        "option-data": [
+          { "name": "domain-name-servers", "data": "192.168.100.10" },
+          { "name": "domain-name", "data": "empresa.test" },
+          { "name": "domain-search", "data": "empresa.test" }
+        ],
+        "reservations": [
+          { "hw-address": "MAC_DO_UBUNTU", "ip-address": "192.168.100.20", "hostname": "virtual-ubuntu" }
+        ]
+      }
+    ],
+    "loggers": [
+      { "name": "kea-dhcp4", "severity": "INFO", "output_options": [ { "output": "stdout" } ] }
+    ]
+  }
+}

@@ -1,0 +1,114 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login | Console Integrado</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #111827;
+            color: #f9fafb;
+            font-family: Arial, sans-serif;
+        }
+
+        .login {
+            width: 90%;
+            max-width: 390px;
+            padding: 35px;
+            background: #1f2937;
+            border: 1px solid #374151;
+            border-radius: 12px;
+        }
+
+        h1 {
+            margin-bottom: 8px;
+            font-size: 24px;
+        }
+
+        p {
+            color: #9ca3af;
+            font-size: 14px;
+        }
+
+        label {
+            display: block;
+            margin: 20px 0 7px;
+            font-size: 14px;
+        }
+
+        input {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #4b5563;
+            border-radius: 6px;
+            background: #111827;
+            color: white;
+        }
+
+        button {
+            width: 100%;
+            margin-top: 25px;
+            padding: 12px;
+            border: 0;
+            border-radius: 6px;
+            background: #16a34a;
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .erro {
+            margin-top: 15px;
+            color: #f87171;
+        }
+    </style>
+</head>
+
+<body>
+    <main class="login">
+        <h1>Console Integrado</h1>
+        <p>Redes de Computadores II — Acesso ao sistema</p>
+
+        <form method="POST">
+            {% csrf_token %}
+
+            <input type="hidden" name="next" value="{{ next }}">
+
+            <label for="username">Usuário</label>
+            <input
+                type="text"
+                id="username"
+                name="username"
+                autocomplete="username"
+                required
+            >
+
+            <label for="password">Senha</label>
+            <input
+                type="password"
+                id="password"
+                name="password"
+                autocomplete="current-password"
+                required
+            >
+
+            {% if form.errors %}
+                <p class="erro">Usuário ou senha incorretos.</p>
+            {% endif %}
+
+            <button type="submit">Entrar no console</button>
+        </form>
+    </main>
+</body>
+</html>

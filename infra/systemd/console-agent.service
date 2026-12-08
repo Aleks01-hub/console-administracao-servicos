@@ -1,0 +1,14 @@
+[Unit]
+Description=Agente Local de Controle de Servicos Console N2
+After=network.target
+
+[Service]
+Type=simple
+User=root
+ExecStart=/usr/bin/python3 /opt/console-agent/agent.py
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target
+

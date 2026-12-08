@@ -1,0 +1,20 @@
+{
+  "imagens": [
+    {
+      "id": "BASE-LINUX-v1",
+      "versao": 1,
+      "vm": "BASE-LINUX-v1",
+      "vm_uuid": "591dccb7-0863-4824-acf9-c50ee5e99be6",
+      "snapshot": "v1",
+      "snapshot_uuid": "87803a2f-b343-49f4-8ee6-76ded610c8a6",
+      "so": "Alpine Linux 3.25 (virt, x86_64)",
+      "desktop": "xrdp 0.10.6 + xorgxrdp + openbox + xterm",
+      "usuario": "aluno",
+      "disco": "BASE-LINUX-v1.vdi (2 GiB dinâmico, 456 MiB usados)",
+      "sha256_disco": "0a3ed21a97a6a66f20f512a6256b1f5db9c96fa8e9722c1c137711cf0aa3467e",
+      "sha256_iso_origem": "185c413aa9120a3a44caa6a63f8591fd4780f20a551fd3f9a7c96851f3c83360",
+      "iso_origem": "alpine-virt-3.25.0-x86_64.iso",
+      "criada_em": "2026-12-04"
+    }
+  ]
+}

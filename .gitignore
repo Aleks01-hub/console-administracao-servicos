@@ -1,0 +1,29 @@
+# Python / Django
+venv/
+__pycache__/
+*.pyc
+staticfiles/
+# Segredos e dados locais (nunca versionar)
+.env
+db.sqlite3
+*.key
+token.key
+*.pem
+# Backups e restos de edição
+backups/
+*.bak
+*.antes*
+*.tmp-console
+*.candidata
+# Arquivos criados por engano na raiz do projeto
+/sudo
+/sed
+/nl
+# Discos de VM
+*.vdi
+*.vmdk
+*.ova
+
+# Instalador gerado com o token do agente embutido (gerar com node infra/instaladores/montar_instalador.js)
+instalar_sprint3.sh
+.cache_seguranca/

@@ -1,0 +1,200 @@
+{% extends "console/_redes_base.html" %}
+{% block n2_titulo %}Laboratório Virtual · Console N2{% endblock %}
+{% block n2_h1 %}Laboratório Virtual{% endblock %}
+{% block n2_sub %}Incremento 3 · desktops Linux sob demanda no VirtualBox do host · clone linkado da imagem base, acesso por RDP{% endblock %}
+{% block n2_conteudo %}
+<style>
+  .lab-tag{display:inline-block;padding:2px 9px;border-radius:10px;font-size:12px;font-weight:700}
+  .t-DISPONIVEL{background:#dcfce7;color:#14532d}.t-DESLIGADA{background:#e2e8f0;color:#334155}
+  .t-FALHA,.t-DESCONHECIDO{background:#fee2e2;color:#7f1d1d}
+  .t-SOLICITADA,.t-EM_CRIACAO,.t-INICIANDO,.t-DESLIGANDO,.t-EM_EXCLUSAO{background:#fef3c7;color:#78350f}
+  .lab-barra{background:#e2e8f0;border-radius:6px;height:12px;margin-top:8px;overflow:hidden}
+  .lab-barra span{display:block;height:100%;background:#0b7a3e}
+  .lab-barra.alto span{background:#d97706}
+  .lab-tabela{width:100%;border-collapse:collapse;font-size:14px}
+  .lab-tabela th,.lab-tabela td{text-align:left;padding:8px 10px;border-bottom:1px solid #e2e8f0;vertical-align:top}
+  .lab-tabela th{font-size:12px;text-transform:uppercase;letter-spacing:.03em;color:#64748b}
+  .lab-acoes button{margin:0 6px 6px 0;padding:6px 12px!important;font-size:13px!important}
+  .lab-con{background:#f0fdf4;border:1px solid #86efac;border-radius:10px;padding:12px 14px;margin-top:8px;font-size:14px}
+  .lab-con code{background:#fff;border:1px solid #d1fae5;border-radius:4px;padding:1px 6px}
+  .lab-mini{font-size:12px;color:#64748b}
+  .lab-form{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end}
+  .lab-form label{display:flex;flex-direction:column;font-size:13px;font-weight:600;gap:4px}
+  .lab-form select{min-width:220px;padding:8px;border:1px solid #cbd5e1;border-radius:8px}
+</style>
+
+<section class="card" aria-labelledby="t-cap">
+  <h2 id="t-cap">Capacidade</h2>
+  <p class="lab-mini">Atribuído vem do banco do console (reserva feita em transação ao solicitar ou ligar). Medido vem do host Windows pelo agente, a cada 5 s.</p>
+  <div class="grid">
+    <div class="kv">Pool do laboratório (atribuído)<b id="cap-pool">—</b><div class="lab-barra" id="cap-barra"><span style="width:0"></span></div></div>
+    <div class="kv">Sua cota<b id="cap-cota">—</b><span class="lab-mini">instância(s) por usuário</span></div>
+    <div class="kv">RAM livre no host (medido)<b id="cap-ram">—</b><span class="lab-mini" id="cap-ram-sub"></span></div>
+    <div class="kv">CPU do host (medido)<b id="cap-cpu">—</b><span class="lab-mini" id="cap-hora"></span></div>
+  </div>
+  <p class="lab-mini" id="cap-outras"></p>
+</section>
+
+<section class="card" aria-labelledby="t-cat">
+  <h2 id="t-cat">Catálogo e perfis</h2>
+  <div id="cat-imgs" class="lab-mini">Carregando catálogo do host...</div>
+  <table class="lab-tabela" style="margin-top:10px">
+    <thead><tr><th>Perfil</th><th>vCPU</th><th>RAM</th><th>Uso indicado</th></tr></thead>
+    <tbody>{% for id, p in perfis.items %}<tr><td><b>{{ p.nome }}</b></td><td>{{ p.vcpu }}</td><td>{{ p.ram_mib }} MiB</td><td>{{ p.uso }}</td></tr>{% endfor %}</tbody>
+  </table>
+</section>
+
+<section class="card" aria-labelledby="t-sol" id="sec-sol">
+  <h2 id="t-sol">Solicitar desktop virtual</h2>
+  <form class="lab-form" onsubmit="solicitar(event)">
+    <label>Imagem<select id="sol-img" required></select></label>
+    <label>Perfil<select id="sol-perfil" required>{% for id, p in perfis.items %}<option value="{{ id }}">{{ p.nome }} ({{ p.vcpu }} vCPU, {{ p.ram_mib }} MiB)</option>{% endfor %}</select></label>
+    <button type="submit" id="sol-btn">Solicitar</button>
+  </form>
+  <p class="lab-mini">O console confere sua cota ({{ cota }}), o pool de {{ pool }} MiB e a RAM livre medida no host antes de reservar. A VM é criada em segundo plano; os dados de conexão só aparecem depois que o RDP responder.</p>
+  <p class="lab-mini" id="sol-leitor" hidden>Seu perfil é somente leitura: você vê o laboratório, mas não cria nem altera instâncias.</p>
+</section>
+
+<section class="card" aria-labelledby="t-inst">
+  <h2 id="t-inst">Instâncias <span class="lab-mini" id="inst-escopo"></span></h2>
+  <div id="inst-vazio" class="lab-mini">Nenhuma instância.</div>
+  <table class="lab-tabela" id="inst-tab" hidden>
+    <thead><tr><th>Instância</th><th>Dono</th><th>Perfil</th><th>Estado</th><th>Rede</th><th>Medido</th><th>Ações</th></tr></thead>
+    <tbody id="inst-corpo"></tbody>
+  </table>
+  <p class="lab-mini" id="inst-sinc"></p>
+  <div id="admin-rec" hidden><button type="button" class="sec" onclick="reconciliarAgora()">Reconciliar com o host</button>
+    <span class="lab-mini">Compara o banco com as VMs do host e corrige estados após queda do agente ou do console.</span>
+    <pre id="rec-saida" hidden></pre></div>
+</section>
+{% endblock %}
+
+{% block n2_scripts %}
+<script>
+const EH_ADMIN = window.PERFIL_ATUAL === "ADMIN";
+if (!PODE_ESCREVER){ document.getElementById("sol-btn").disabled = true; document.getElementById("sol-leitor").hidden = false; }
+if (EH_ADMIN){ document.getElementById("admin-rec").hidden = false; }
+document.getElementById("inst-escopo").textContent = EH_ADMIN ? "(todas, visão de ADMIN)" : "(somente as suas)";
+
+function fmtHora(iso){ return iso ? new Date(iso).toLocaleTimeString("pt-BR") : "—"; }
+
+async function carregarCatalogo(){
+  const [c, d] = await apiGet("/api/lab/catalogo/", {});
+  const box = document.getElementById("cat-imgs"), sel = document.getElementById("sol-img");
+  box.textContent = ""; sel.textContent = "";
+  if (!d.sucesso){ box.textContent = d.erro; return; }
+  for (const i of d.imagens){
+    const p = el("div"); p.style.marginBottom = "6px";
+    p.append(el("b", i.id + " "), el("span", `· ${i.so} · ${i.desktop} · usuário ${i.usuario} · snapshot ${i.snapshot}`));
+    const h = el("div", `SHA-256 do disco base: ${i.sha256_disco}`, {className:"lab-mini"});
+    const o = el("div", `Origem: ${i.iso_origem} (SHA-256 ${i.sha256_iso_origem.slice(0,16)}…) · criada em ${i.criada_em}`, {className:"lab-mini"});
+    box.append(p, h, o);
+    sel.append(el("option", `${i.id} (${i.so})`, {value: i.id}));
+  }
+}
+
+let falhasCap = 0;
+async function carregarCapacidade(){
+  try {
+    const [c, d] = await apiGet("/api/lab/capacidade/", {});
+    const a = d.atribuido, pct = Math.round(100 * a.reservado_ram_mib / a.pool_ram_mib);
+    document.getElementById("cap-pool").textContent = `${a.reservado_ram_mib} / ${a.pool_ram_mib} MiB`;
+    const barra = document.getElementById("cap-barra"); barra.className = "lab-barra" + (pct >= 75 ? " alto" : "");
+    barra.firstElementChild.style.width = Math.min(pct, 100) + "%";
+    document.getElementById("cap-cota").textContent = `${d.cota.usadas} / ${d.cota.limite}`;
+    if (!d.medido) throw 0;
+    falhasCap = 0;
+    const m = d.medido;
+    document.getElementById("cap-ram").textContent = `${m.ram_disponivel_mib} MiB`;
+    document.getElementById("cap-ram-sub").textContent = `de ${m.ram_total_mib} MiB · o console exige ${a.folga_host_mib} MiB livres para ligar VM`;
+    document.getElementById("cap-cpu").textContent = m.cpu_uso_pct == null ? "medindo…" : `${m.cpu_uso_pct}% de ${m.cpu_logicas} CPUs`;
+    document.getElementById("cap-hora").textContent = `medido às ${fmtHora(m.medido_em)} · intervalo ${m.intervalo_s} s`;
+    const outras = (d.outras_vms || []).map(v => `${v.nome} (${v.ligada ? "ligada" : "desligada"})`).join(", ");
+    document.getElementById("cap-outras").textContent = `Origem do medido: ${m.origem}. Outras VMs do host: ${outras || "nenhuma"}.`;
+  } catch(e){
+    falhasCap++;
+    if (falhasCap >= 3){ document.getElementById("cap-ram").innerHTML = '<span class="desatualizado">desatualizado</span>';
+      document.getElementById("cap-cpu").innerHTML = '<span class="desatualizado">desatualizado</span>'; }
+  }
+}
+
+function botao(txt, fn, classe){ const b = el("button", txt, {type:"button"}); if (classe) b.className = classe; b.onclick = fn; return b; }
+
+async function agir(inst, acao, forcar){
+  const msgs = {iniciar:`Ligar ${inst.nome}? Reserva ${inst.ram_mib} MiB do pool.`,
+    desligar: forcar ? `Desligar ${inst.nome} À FORÇA (como tirar da tomada)?` : `Desligar ${inst.nome} pelo botão ACPI (desligamento limpo)?`,
+    excluir:`Excluir ${inst.nome} (UUID ${inst.vm_uuid || "sem VM"})? A VM e o disco diferencial serão apagados; a imagem base não é tocada.`};
+  const p = {acao}; if (forcar) p.forcar = "1";
+  await apiPost(`/api/lab/instancias/${inst.id}/acao/`, p, msgs[acao]);
+  carregarInstancias();
+}
+
+function linhaInstancia(i){
+  const tr = el("tr");
+  const c1 = el("td"); c1.append(el("b", i.nome), el("div", i.hostname, {className:"lab-mini"}),
+    el("div", i.vm_uuid ? "UUID " + i.vm_uuid : "sem VM ainda", {className:"lab-mini"}));
+  const c2 = el("td", i.proprietario);
+  const c3 = el("td"); c3.append(el("span", `${i.perfil} · ${i.vcpu} vCPU · ${i.ram_mib} MiB`), el("div", i.imagem, {className:"lab-mini"}));
+  const c4 = el("td"); c4.append(el("span", i.estado_txt, {className:"lab-tag t-" + i.estado}), el("div", i.mensagem, {className:"lab-mini"}));
+  const c5 = el("td"); c5.append(el("span", i.ip || "—"), el("div", i.mac || "", {className:"lab-mini"}));
+  const c6 = el("td", i.medido && i.medido.ram_usada_mib != null ? `${i.medido.ram_usada_mib} MiB · CPU ${i.medido.cpu_pct ?? "—"}%` : "—");
+  c6.title = "Processo da VM no host (VBoxManage metrics), não a memória atribuída";
+  const c7 = el("td", "", {className:"lab-acoes"});
+  if (i.pode_agir){
+    if (["DESLIGADA","DESCONHECIDO","FALHA"].includes(i.estado) && i.vm_uuid) c7.append(botao("Iniciar", () => agir(i, "iniciar")));
+    if (["DISPONIVEL","INICIANDO","DESCONHECIDO"].includes(i.estado)) c7.append(botao("Desligar", () => agir(i, "desligar")), botao("Forçar", () => agir(i, "desligar", true), "sec"));
+    if (!["EM_EXCLUSAO"].includes(i.estado)) c7.append(botao("Excluir", () => agir(i, "excluir"), "perigo"));
+  }
+  tr.append(c1, c2, c3, c4, c5, c6, c7);
+  const linhas = [tr];
+  if (i.conexao){
+    const tr2 = el("tr"), td = el("td"); td.colSpan = 7;
+    const box = el("div", "", {className:"lab-con"});
+    box.innerHTML = "<b>Dados de conexão (RDP testado)</b><br>";
+    const addKV = (k, v) => { box.append(el("span", k + ": ")); box.append(el("code", v)); box.append(el("span", "   ")); };
+    addKV("Endereço", `${i.conexao.endereco}:${i.conexao.porta}`); addKV("Usuário", i.conexao.usuario); addKV("Senha", i.conexao.senha); addKV("Sessão", i.conexao.sessao);
+    box.append(el("div", "No Ubuntu: Remmina → protocolo RDP → servidor " + i.conexao.endereco + " → usuário aluno e a senha acima. No terminal do desktop, confira: hostname ; nproc ; free -m", {className:"lab-mini"}));
+    td.append(box); tr2.append(td); linhas.push(tr2);
+  }
+  return linhas;
+}
+
+let falhasInst = 0;
+async function carregarInstancias(){
+  try {
+    const [c, d] = await apiGet("/api/lab/instancias/", {});
+    if (!d.sucesso) throw 0;
+    falhasInst = 0;
+    const corpo = document.getElementById("inst-corpo"); corpo.textContent = "";
+    d.instancias.forEach(i => linhaInstancia(i).forEach(l => corpo.append(l)));
+    document.getElementById("inst-tab").hidden = !d.instancias.length;
+    document.getElementById("inst-vazio").hidden = !!d.instancias.length;
+    document.getElementById("inst-sinc").textContent = `Atualizado às ${new Date().toLocaleTimeString("pt-BR")}` +
+      (d.agente_ok ? " · agente do host respondendo" : " · ATENÇÃO: agente do host sem resposta (estados podem estar desatualizados)");
+    if (d.reconciliacao && d.reconciliacao.ajustes && d.reconciliacao.ajustes.length)
+      aviso("Reconciliação automática: " + d.reconciliacao.ajustes.join("; "), "pend");
+  } catch(e){
+    falhasInst++;
+    if (falhasInst >= 3) document.getElementById("inst-sinc").innerHTML = '<span class="desatualizado">desatualizado: sem resposta do console há 3 ciclos</span>';
+  }
+}
+
+async function solicitar(ev){
+  ev.preventDefault();
+  const img = document.getElementById("sol-img").value, perfil = document.getElementById("sol-perfil").value;
+  const d = await apiPost("/api/lab/instancias/", {imagem: img, perfil}, `Criar um desktop ${perfil} a partir de ${img}?`);
+  if (d) carregarInstancias(), carregarCapacidade();
+}
+
+async function reconciliarAgora(){
+  const d = await apiPost("/api/lab/reconciliar/", {}, "Reconciliar o banco com as VMs do host agora?");
+  if (!d) return;
+  const pre = document.getElementById("rec-saida"); pre.hidden = false;
+  pre.textContent = JSON.stringify({ajustes: d.ajustes, orfas: d.orfas}, null, 2);
+  carregarInstancias();
+}
+
+carregarCatalogo(); carregarCapacidade(); carregarInstancias();
+setInterval(carregarCapacidade, 5000); setInterval(carregarInstancias, 5000);
+</script>
+{% endblock %}

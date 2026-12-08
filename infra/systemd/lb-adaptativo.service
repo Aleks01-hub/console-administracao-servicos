@@ -1,0 +1,23 @@
+[Unit]
+Description=Sprint 4 - controlador de balanceamento adaptativo (pesos do HAProxy)
+After=haproxy.service
+Wants=haproxy.service
+
+[Service]
+ExecStart=/usr/bin/python3 /opt/lb-adaptativo/controlador.py
+User=lbctl
+Group=lbctl
+SupplementaryGroups=haproxy
+StateDirectory=lb-adaptativo
+StateDirectoryMode=0755
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+NoNewPrivileges=yes
+MemoryMax=64M
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target
+

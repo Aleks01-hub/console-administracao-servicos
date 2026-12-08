@@ -1,0 +1,210 @@
+{% extends "console/_redes_base.html" %}
+{% block n2_titulo %}Balanceamento · Console N2{% endblock %}
+{% block n2_h1 %}Balanceamento adaptativo (HAProxy){% endblock %}
+{% block n2_sub %}Opção 11 · entrada 192.168.100.10:8088 → web1/web2/web3 · pesos ajustados pela latência medida{% endblock %}
+{% block n2_conteudo %}
+<style>
+  .barra{background:#e2e8f0;border-radius:4px;height:14px;min-width:120px;position:relative}
+  .barra span{display:block;height:100%;border-radius:4px;background:#0b7a3e}
+  .barra.lento span{background:#d97706}.barra.down span{background:#b91c1c}
+  .tag{display:inline-block;padding:1px 7px;border-radius:10px;font-size:11px;font-weight:700}
+  .t-up{background:#dcfce7;color:#14532d}.t-down{background:#fee2e2;color:#7f1d1d}.t-lento{background:#fef3c7;color:#78350f}
+  fieldset{border:1px solid #e2e8f0;border-radius:6px;padding:10px;margin:0 0 10px} legend{font-size:13px;font-weight:600;color:#334155}
+</style>
+
+<section class="card" aria-labelledby="t-status">
+  <h2 id="t-status">Resumo do serviço</h2>
+  <div class="grid">
+    <div class="kv">HAProxy (haproxy.service)<b id="s-haproxy">carregando…</b></div>
+    <div class="kv">Controlador (lb-adaptativo)<b id="s-ctl">carregando…</b></div>
+    <div class="kv">Modo de balanceamento<b id="s-modo">—</b></div>
+    <div class="kv">Entrada 192.168.100.10:8088<b id="s-fe">—</b></div>
+    <div class="kv">Última medição do controlador<b id="s-idade">—</b></div>
+  </div>
+  <small id="s-coleta" style="color:#64748b"></small>
+</section>
+
+<section class="card" aria-labelledby="t-srv">
+  <h2 id="t-srv">Servidores do pool be_app</h2>
+  <table>
+    <thead><tr><th>Servidor</th><th>Estado no HAProxy</th><th>Latência sonda (EWMA)</th><th>rtime HAProxy</th><th>Peso aplicado</th><th>Requisições</th><th>Erros 5xx</th><th>Falha injetada</th></tr></thead>
+    <tbody id="tb-srv"><tr><td colspan="8">Carregando…</td></tr></tbody>
+  </table>
+  <small style="color:#64748b">Latência: sonda HTTP GET / feita pelo controlador direto em 127.0.0.1:808x a cada ciclo, suavizada por EWMA. rtime: média das últimas 1024 respostas medida pelo HAProxy (só muda com tráfego). Peso: valor atual lido do HAProxy pelo socket de runtime.</small>
+</section>
+
+<section class="card" aria-labelledby="t-op" id="sec-op">
+  <h2 id="t-op">Operações do experimento</h2>
+  <p id="op-ro" hidden style="color:#64748b;font-size:13px">Perfil LEITOR: somente consulta.</p>
+  <fieldset><legend>Modo de balanceamento</legend>
+    <form class="linha" id="f-modo">
+      <label><input type="radio" name="modo" value="fixo"> Fixo (pesos da configuração)</label>
+      <label><input type="radio" name="modo" value="adaptativo"> Adaptativo (pesos pela latência)</label>
+      <button type="submit">Aplicar modo</button>
+    </form>
+  </fieldset>
+  <fieldset><legend>Injetar lentidão/erros num backend (falha controlada)</legend>
+    <form class="linha" id="f-falha">
+      <label>Servidor <select id="fa-srv"><option>web1</option><option selected>web2</option><option>web3</option></select></label>
+      <label>Atraso (ms, 0–3000) <input id="fa-atraso" type="number" min="0" max="3000" value="400" style="width:90px"></label>
+      <label>Erros HTTP 500 (%, 0–100) <input id="fa-erros" type="number" min="0" max="100" value="0" style="width:70px"></label>
+      <button type="submit">Aplicar falha</button>
+      <button type="button" class="sec" id="b-limpar">Remover falha deste servidor</button>
+    </form>
+  </fieldset>
+  <fieldset><legend>Ciclo de vida de um backend (simular queda)</legend>
+    <form class="linha" id="f-bk">
+      <label>Servidor <select id="bk-srv"><option>web1</option><option>web2</option><option selected>web3</option></select></label>
+      <button type="button" data-acao="start">Iniciar</button>
+      <button type="button" class="sec" data-acao="restart">Reiniciar</button>
+      <button type="button" class="perigo" data-acao="stop">Parar</button>
+      <button type="button" class="sec" id="b-zerar" style="margin-left:auto">Zerar contadores (nova rodada)</button>
+    </form>
+  </fieldset>
+</section>
+
+<section class="card" aria-labelledby="t-conf" id="sec-conf">
+  <h2 id="t-conf">Configuração do controlador (somente ADMIN)</h2>
+  <form id="f-conf" class="grid" aria-label="Parâmetros do controlador adaptativo">
+    <label class="kv">Intervalo do ciclo (s, 1–30)<input id="c-intervalo_s" type="number" min="1" max="30"></label>
+    <label class="kv">Alfa da EWMA (0,1–1)<input id="c-alfa" type="number" step="0.05" min="0.1" max="1"></label>
+    <label class="kv">Piso de latência (ms, 5–1000)<input id="c-piso_ms" type="number" min="5" max="1000"></label>
+    <label class="kv">Expoente (1–3)<input id="c-expoente" type="number" step="0.5" min="1" max="3"></label>
+    <label class="kv">Peso mínimo (1–50)<input id="c-peso_min" type="number" min="1" max="50"></label>
+    <label class="kv">Histerese (%, 0–50)<input id="c-histerese" type="number" min="0" max="50"></label>
+    <label class="kv">Limiar de lentidão (ms)<input id="c-limiar_lento_ms" type="number" min="50" max="5000"></label>
+    <label class="kv">Timeout da sonda (ms)<input id="c-timeout_sonda_ms" type="number" min="200" max="5000"></label>
+    <label class="kv">Peso fixo web1 (0–256)<input id="c-peso_web1" type="number" min="0" max="256"></label>
+    <label class="kv">Peso fixo web2 (0–256)<input id="c-peso_web2" type="number" min="0" max="256"></label>
+    <label class="kv">Peso fixo web3 (0–256)<input id="c-peso_web3" type="number" min="0" max="256"></label>
+    <div class="kv"><button type="submit">Validar e aplicar</button></div>
+  </form>
+  <h3 style="font-size:14px">Versões anteriores (restauração)</h3>
+  <table><thead><tr><th>Versão</th><th>Alteração que a substituiu</th><th>Modo</th><th>Ação</th></tr></thead><tbody id="tb-ver"></tbody></table>
+</section>
+
+<section class="card" aria-labelledby="t-aj">
+  <h2 id="t-aj">Histórico de ajustes de peso <button class="sec" id="b-aj" type="button">Atualizar</button></h2>
+  <table><thead><tr><th>Horário</th><th>Tipo</th><th>Servidor</th><th>De → para</th><th>EWMA (ms)</th><th>Modo</th></tr></thead><tbody id="tb-aj"></tbody></table>
+</section>
+
+<section class="card" aria-labelledby="t-log">
+  <h2 id="t-log">Logs (haproxy e lb-adaptativo) <button class="sec" id="b-logs" type="button">Carregar</button>
+    <button class="sec" id="b-validar" type="button">Validar haproxy.cfg</button></h2>
+  <pre id="logs">Clique em Carregar.</pre>
+</section>
+{% csrf_token %}
+{% endblock %}
+
+{% block n2_scripts %}
+<script>
+const API="/api/lb/";
+const SRVS=["web1","web2","web3"];
+const SOU_ADMIN = window.PERFIL_ATUAL==="ADMIN";
+let confCarregada=false;
+
+function txtEstado(u){ return u==="active" ? "ativo" : (u==="inactive" ? "inativo" : (u==="failed" ? "falha" : (u||"desconhecido"))); }
+function marcarEstado(id, u){ const b=document.getElementById(id); b.textContent=txtEstado(u); b.className = u==="active"?"estado-ativo":"estado-inativo"; }
+
+iniciarPolling(API, (d, velho)=>{
+  if (velho){ ["s-haproxy","s-ctl","s-fe","s-idade"].forEach(i=>{const b=document.getElementById(i); b.textContent="desatualizado (sem resposta em 3 ciclos)"; b.className="desatualizado";}); return; }
+  marcarEstado("s-haproxy", d.unidades["haproxy"]);
+  marcarEstado("s-ctl", d.unidades["lb-adaptativo"]);
+  document.getElementById("s-modo").textContent = (d.conf.modo||"—").toUpperCase();
+  const fe=document.getElementById("s-fe");
+  fe.textContent = d.frontend.aberto ? `aberta (TCP ${d.frontend.conexao_tcp_ms} ms)` : "fechada"; fe.className = d.frontend.aberto?"estado-ativo":"estado-inativo";
+  const id=document.getElementById("s-idade");
+  id.textContent = d.idade_s===null ? "sem dados" : `${d.controlador.atualizado_em} (há ${d.idade_s} s)` + (d.desatualizado?" · DESATUALIZADA":"");
+  id.className = d.desatualizado ? "desatualizado" : "";
+  document.getElementById("s-coleta").textContent = `Coletado em ${d.coletado_em} · ${d.controlador.origem||""}` + (d.erro_runtime? " · "+d.erro_runtime : "");
+  document.querySelectorAll("#f-modo input").forEach(r=>{ if(!document.activeElement || document.activeElement.name!=="modo") r.checked = (r.value===d.conf.modo); });
+
+  const tb=document.getElementById("tb-srv"); tb.replaceChildren();
+  const ctl=(d.controlador.servidores)||{};
+  SRVS.forEach(n=>{
+    const rt=d.runtime[n]||{}, c=ctl[n]||{}, f=(d.falhas||{})[n]||{};
+    const tr=document.createElement("tr");
+    tr.append(el("td", `${n} (:${c.porta||""})`));
+    const tdE=el("td"); const st=rt.estado||"DESCONHECIDO";
+    tdE.append(el("span", st, {className:"tag "+(st.startsWith("UP")?"t-up":"t-down")}));
+    if (c.lento) tdE.append(" ", el("span","LENTO",{className:"tag t-lento"}));
+    if (d.unidades["lb-backend@"+n]!=="active") tdE.append(" ", el("span","processo "+txtEstado(d.unidades["lb-backend@"+n]),{className:"tag t-down"}));
+    tr.append(tdE);
+    tr.append(el("td", c.ewma_ms==null ? "—" : `${c.latencia_ms==null?"erro ("+c.sonda_info+")":c.latencia_ms+" ms"} (EWMA ${c.ewma_ms} ms)`));
+    tr.append(el("td", rt.rtime_ms==null ? "—" : rt.rtime_ms+" ms"));
+    const tdP=el("td"); const peso=rt.peso??0;
+    const bar=el("div",undefined,{className:"barra"+(st.startsWith("UP")?(c.lento?" lento":""):" down"), title:`peso ${peso}`});
+    const sp=el("span"); sp.style.width=Math.min(100,peso)+"%"; bar.append(sp);
+    tdP.append(el("b", String(peso)), bar); tr.append(tdP);
+    tr.append(el("td", String(rt.total_req??"—")));
+    tr.append(el("td", String(rt.erros_5xx??"—")));
+    tr.append(el("td", (f.atraso_ms||f.erros_pct) ? `+${f.atraso_ms||0} ms · ${f.erros_pct||0}% erros` : "nenhuma"));
+    tb.append(tr);
+  });
+
+  if (!confCarregada && d.conf){
+    ["intervalo_s","alfa","piso_ms","expoente","peso_min","histerese","limiar_lento_ms","timeout_sonda_ms"].forEach(k=>{ document.getElementById("c-"+k).value = d.conf[k]; });
+    SRVS.forEach(n=>{ document.getElementById("c-peso_"+n).value = (d.conf.pesos_fixos||{})[n]; });
+    confCarregada=true;
+  }
+});
+
+// ---- permissões na interface (o backend verifica de novo a cada requisição)
+if (!PODE_ESCREVER){ document.querySelectorAll("#sec-op form").forEach(f=>f.hidden=true); document.getElementById("op-ro").hidden=false; }
+if (!SOU_ADMIN){ document.querySelectorAll("#f-conf input, #f-conf button").forEach(e=>e.disabled=true); }
+
+document.getElementById("f-modo").addEventListener("submit", async ev=>{
+  ev.preventDefault();
+  const m=(document.querySelector("#f-modo input:checked")||{}).value; if(!m) return aviso("Escolha um modo.","erro");
+  await apiPost(API, {op:"modo", modo:m}, `Servidor Debian 192.168.100.10 · serviço HAProxy (be_app)\nAlterar o modo para ${m.toUpperCase()}?\nConsequência: os pesos de web1/web2/web3 passam a ser ${m==="fixo"?"os fixos da configuração":"calculados pela latência a cada ciclo"}.`);
+  carregarAjustes();
+});
+async function aplicarFalha(atraso, erros){
+  const s=document.getElementById("fa-srv").value;
+  await apiPost(API, {op:"falha", servidor:s, atraso_ms:atraso, erros_pct:erros}, `Servidor Debian 192.168.100.10 · backend ${s}\nAplicar atraso de ${atraso} ms e ${erros}% de erros HTTP 500?\nConsequência: requisições encaminhadas a ${s} ficam mais lentas/falham até a falha ser removida.`);
+}
+document.getElementById("f-falha").addEventListener("submit", ev=>{ ev.preventDefault(); aplicarFalha(document.getElementById("fa-atraso").value||0, document.getElementById("fa-erros").value||0); });
+document.getElementById("b-limpar").addEventListener("click", ()=>aplicarFalha(0,0));
+document.querySelectorAll("#f-bk [data-acao]").forEach(b=>b.addEventListener("click", ()=>{
+  const s=document.getElementById("bk-srv").value, a=b.dataset.acao;
+  const cons={start:"o processo sobe e o HAProxy o recoloca no pool após 2 checagens OK.", restart:"o processo é reiniciado; conexões em andamento nele são interrompidas.", stop:"o processo PARA; o HAProxy o retira do pool após 3 checagens falhas (~6 s). Requisições nesse intervalo podem falhar."}[a];
+  apiPost(API, {op:"backend", servidor:s, acao:a}, `Servidor Debian 192.168.100.10 · unidade lb-backend@${s}\nAção: ${a.toUpperCase()}\nConsequência: ${cons}`);
+}));
+document.getElementById("b-zerar").addEventListener("click", ()=>apiPost(API, {op:"zerar_contadores"}, "Servidor Debian 192.168.100.10 · HAProxy\nZerar contadores (requisições, erros, rtime)?\nConsequência: começa uma nova rodada do experimento; os totais atuais são perdidos (anote antes)."));
+
+document.getElementById("f-conf").addEventListener("submit", async ev=>{
+  ev.preventDefault();
+  const p={op:"configurar"};
+  ["intervalo_s","alfa","piso_ms","expoente","peso_min","histerese","limiar_lento_ms","timeout_sonda_ms","peso_web1","peso_web2","peso_web3"].forEach(k=>p[k]=document.getElementById("c-"+k).value);
+  const d=await apiPost(API, p, "Servidor Debian 192.168.100.10 · controlador lb-adaptativo\nAplicar os novos parâmetros?\nConsequência: a versão atual é guardada para restauração e o controlador passa a usar os novos valores no próximo ciclo.");
+  if (d && d.sucesso){ confCarregada=false; carregarVersoes(); }
+});
+
+async function carregarVersoes(){
+  const [c,d]=await apiGet(API,{op:"versoes"}); const tb=document.getElementById("tb-ver"); tb.replaceChildren();
+  if(!d.sucesso || !d.versoes.length){ const tr=el("tr"); tr.append(el("td","Nenhuma versão anterior.",{colSpan:4})); tb.append(tr); return; }
+  d.versoes.slice(0,10).forEach(v=>{
+    const tr=document.createElement("tr"); tr.append(el("td",v.id), el("td",v.motivo), el("td",v.modo||"—"));
+    const td=el("td"); if(SOU_ADMIN){ const b=el("button","Restaurar",{className:"sec",type:"button"}); b.onclick=async()=>{ const r=await apiPost(API,{op:"restaurar",versao:v.id},`Servidor Debian 192.168.100.10 · controlador lb-adaptativo\nRestaurar a configuração da versão ${v.id}?\nConsequência: a configuração atual é guardada e substituída por essa versão.`); if(r&&r.sucesso){confCarregada=false; carregarVersoes();} }; td.append(b);} else td.textContent="—";
+    tr.append(td); tb.append(tr);
+  });
+}
+async function carregarAjustes(){
+  const [c,d]=await apiGet(API,{op:"ajustes",linhas:40}); const tb=document.getElementById("tb-aj"); tb.replaceChildren();
+  if(!d.sucesso || !d.ajustes.length){ const tr=el("tr"); tr.append(el("td","Nenhum ajuste registrado ainda.",{colSpan:6})); tb.append(tr); return; }
+  d.ajustes.forEach(a=>{ const tr=document.createElement("tr");
+    tr.append(el("td",a.ts), el("td",a.tipo), el("td",a.servidor||"—"), el("td", a.tipo==="peso"?`${a.de} → ${a.para}`:`${a.de||"—"} → ${a.modo}`), el("td", a.ewma_ms==null?"—":String(a.ewma_ms)), el("td",a.modo));
+    tb.append(tr); });
+}
+document.getElementById("b-aj").addEventListener("click", carregarAjustes);
+document.getElementById("b-logs").addEventListener("click", async()=>{
+  const [c,d]=await apiGet(API,{op:"logs",linhas:40});
+  document.getElementById("logs").textContent = d.sucesso ? `== haproxy ==\n${d.logs.haproxy}\n\n== lb-adaptativo ==\n${d.logs["lb-adaptativo"]}` : (d.erro||"Falha ao ler logs.");
+});
+document.getElementById("b-validar").addEventListener("click", async()=>{
+  const [c,d]=await apiGet(API,{op:"validar"});
+  document.getElementById("logs").textContent = `haproxy -c -f /etc/haproxy/haproxy.cfg → ${d.sucesso?"VÁLIDA":"INVÁLIDA"}\n${d.validacao||d.erro||""}`;
+});
+carregarVersoes(); carregarAjustes(); setInterval(carregarAjustes, 10000);
+</script>
+{% endblock %}

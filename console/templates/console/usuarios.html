@@ -1,0 +1,309 @@
+{% extends "console/n2_base.html" %}
+{% load static %}
+{# n2-layout-convertida: tela antiga convertida para o layout do mockup (console/n2_base.html). Original no backup. #}
+{% block n2_titulo %}Gerenciamento de usuários | Console N2{% endblock %}
+{% block n2_head %}<link rel="stylesheet" href="{% static 'console/css/style.css' %}">
+<style>
+        .usuarios-resumo {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 18px;
+            margin-bottom: 22px;
+        }
+
+        .resumo-card {
+            background: white;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: var(--shadow);
+        }
+
+        .resumo-card span {
+            display: block;
+            color: var(--muted);
+            font-size: .76rem;
+            text-transform: uppercase;
+            letter-spacing: .5px;
+            margin-bottom: 10px;
+        }
+
+        .resumo-card strong {
+            font-size: 1.8rem;
+            color: #17382a;
+        }
+
+        .usuarios-tabela-wrapper {
+            overflow-x: auto;
+        }
+
+        .usuarios-tabela {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: .88rem;
+        }
+
+        .usuarios-tabela th {
+            text-align: left;
+            color: #718078;
+            font-size: .72rem;
+            text-transform: uppercase;
+            letter-spacing: .5px;
+            padding: 14px 12px;
+            background: #f8faf9;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .usuarios-tabela td {
+            padding: 16px 12px;
+            border-bottom: 1px solid var(--border);
+            color: #34483d;
+        }
+
+        .usuarios-tabela tr:last-child td {
+            border-bottom: none;
+        }
+
+        .usuario-identidade {
+            display: flex;
+            align-items: center;
+            gap: 11px;
+        }
+
+        .usuario-avatar {
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: var(--primary-light);
+            color: var(--primary-dark);
+            font-weight: 700;
+        }
+
+        .usuario-nome {
+            font-weight: 650;
+            color: #17382a;
+        }
+
+        .perfil-tag,
+        .status-tag {
+            display: inline-block;
+            padding: 5px 9px;
+            border-radius: 20px;
+            font-size: .72rem;
+            font-weight: 700;
+            margin: 2px;
+        }
+
+        .perfil-admin {
+            background: #e8f5ee;
+            color: #087443;
+        }
+
+        .perfil-operador {
+            background: #eaf1ff;
+            color: #2563eb;
+        }
+
+        .perfil-leitor {
+            background: #f1f2f4;
+            color: #59636e;
+        }
+
+        .perfil-superuser {
+            background: #fff2df;
+            color: #a45b00;
+        }
+
+        .status-ativo {
+            background: #e8f5ee;
+            color: #087443;
+        }
+
+        .status-inativo {
+            background: #feecec;
+            color: #dc2626;
+        }
+
+        .sem-registros {
+            text-align: center;
+            color: var(--muted);
+            padding: 35px !important;
+        }
+
+        .sidebar-footer {
+            margin-top: auto;
+            padding: 20px 12px 5px;
+            color: #91b7a4;
+            font-size: .75rem;
+        }
+
+        .sidebar-status-dot {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #4ade80;
+            margin-right: 7px;
+        }
+
+        .btn-sair {
+            padding: 10px 15px;
+            border-radius: 8px;
+            border: 1px solid #f0d5d5;
+            background: white;
+            color: #dc2626;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        @media (max-width: 900px) {
+            aside {
+                width: 210px;
+            }
+
+            main {
+                padding: 22px;
+            }
+        }
+
+        @media (max-width: 650px) {
+            body {
+                flex-direction: column;
+            }
+
+            aside {
+                width: 100%;
+                min-height: auto;
+            }
+
+            .usuarios-resumo {
+                grid-template-columns: 1fr;
+            }
+
+            main {
+                padding: 18px;
+            }
+
+            header {
+                align-items: flex-start;
+                flex-direction: column;
+            }
+        }
+    </style>{% endblock %}
+{% block n2_h1 %}Gerenciamento de usuários{% endblock %}
+{% block n2_sub %}Administração • Controle de acesso{% endblock %}
+{% block n2_conteudo %}
+<section class="usuarios-resumo">
+
+        <div class="resumo-card">
+            <span>Total de usuários</span>
+            <strong>{{ total_usuarios }}</strong>
+        </div>
+
+        <div class="resumo-card">
+            <span>Usuários ativos</span>
+            <strong>{{ usuarios_ativos }}</strong>
+        </div>
+
+        <div class="resumo-card">
+            <span>Usuários inativos</span>
+            <strong>{{ usuarios_inativos }}</strong>
+        </div>
+
+    </section>
+
+    <section class="panel">
+
+        <div class="panel-header">
+            <h3>Contas do sistema</h3>
+            <span>Perfis e situação</span>
+        </div>
+
+        <div class="usuarios-tabela-wrapper">
+
+            <table class="usuarios-tabela">
+
+                <thead>
+                    <tr>
+                        <th>Usuário</th>
+                        <th>E-mail</th>
+                        <th>Perfil de acesso</th>
+                        <th>Situação</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    {% for usuario in usuarios %}
+
+                    <tr>
+                        <td>
+                            <div class="usuario-identidade">
+                                <div class="usuario-avatar">
+                                    {{ usuario.username|first|upper }}
+                                </div>
+
+                                <span class="usuario-nome">
+                                    {{ usuario.username }}
+                                </span>
+                            </div>
+                        </td>
+
+                        <td>
+                            {{ usuario.email|default:"Não informado" }}
+                        </td>
+
+                        <td>
+                            {% for grupo in usuario.groups.all %}
+                                <span class="perfil-tag perfil-{{ grupo.name|lower }}">
+                                    {{ grupo.name }}
+                                </span>
+                            {% empty %}
+                                <span class="perfil-tag perfil-leitor">
+                                    Sem perfil
+                                </span>
+                            {% endfor %}
+
+                            {% if usuario.is_superuser %}
+                                <span class="perfil-tag perfil-superuser">
+                                    SUPERUSER
+                                </span>
+                            {% endif %}
+                        </td>
+
+                        <td>
+                            {% if usuario.is_active %}
+                                <span class="status-tag status-ativo">
+                                    ● Ativo
+                                </span>
+                            {% else %}
+                                <span class="status-tag status-inativo">
+                                    ● Inativo
+                                </span>
+                            {% endif %}
+                        </td>
+                    </tr>
+
+                    {% empty %}
+
+                    <tr>
+                        <td colspan="4" class="sem-registros">
+                            Nenhum usuário cadastrado.
+                        </td>
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+        </div>
+    </section>
+
+{% endblock %}
+{% block n2_scripts %}
+
+{% endblock %}

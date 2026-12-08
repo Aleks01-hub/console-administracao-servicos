@@ -1,0 +1,80 @@
+# /etc/systemd/system/console-agent.service
+[Unit]
+Description=Agente Local de Controle de Servicos Console N2
+After=network.target
+
+[Service]
+Type=simple
+User=root
+ExecStart=/usr/bin/python3 /opt/console-agent/agent.py
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target
+
+# /etc/systemd/system/console-n2.service
+# Sprint 2.5 - Console N2 (Django) servido pelo gunicorn. Só escuta em 127.0.0.1; o acesso é pelo Apache HTTPS.
+[Unit]
+Description=Console N2 (Django + gunicorn)
+After=network.target console-agent.service
+
+[Service]
+Type=simple
+User=aleks
+Group=aleks
+WorkingDirectory=/home/aleks/console-n2
+EnvironmentFile=/etc/console-n2/console-n2.env
+Environment=HOME=/home/aleks
+ExecStart=/home/aleks/console-n2/venv/bin/gunicorn --workers 3 --bind 127.0.0.1:8001 --timeout 120 --access-logfile - --error-logfile - --forwarded-allow-ips 127.0.0.1 core.wsgi:application
+Restart=on-failure
+RestartSec=3
+# NoNewPrivileges desligado: o código do console chama sudo
+ProtectSystem=full
+
+[Install]
+WantedBy=multi-user.target
+
+# /etc/systemd/system/lb-adaptativo.service
+[Unit]
+Description=Sprint 4 - controlador de balanceamento adaptativo (pesos do HAProxy)
+After=haproxy.service
+Wants=haproxy.service
+
+[Service]
+ExecStart=/usr/bin/python3 /opt/lb-adaptativo/controlador.py
+User=lbctl
+Group=lbctl
+SupplementaryGroups=haproxy
+StateDirectory=lb-adaptativo
+StateDirectoryMode=0755
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+NoNewPrivileges=yes
+MemoryMax=64M
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target
+
+# /etc/systemd/system/lb-backend@.service
+[Unit]
+Description=Sprint 4 - backend HTTP do laboratorio de balanceamento (%i)
+After=network.target
+
+[Service]
+ExecStart=/usr/bin/python3 /opt/lb-lab/backend.py %i
+DynamicUser=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+NoNewPrivileges=yes
+ReadOnlyPaths=/var/lib/lb-lab
+MemoryMax=48M
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target

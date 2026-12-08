@@ -1,0 +1,182 @@
+{% load static n2_menu %}<!DOCTYPE html>
+{# n2-layout: template base único do console, no estilo do mockup do Projeto Final (gerado por aplicar_layout_mockup.sh) #}
+<html lang="pt-br">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block n2_titulo %}Console N2{% endblock %}</title>
+{% block n2_head %}{% endblock %}
+<style id="n2-layout-css">
+:root{--n2-verde:#083123;--n2-verde2:#0b3d2b;--n2-ativo:#0f553b;--n2-linha:#123f30;--n2-mudo:#7fa596;--n2-fundo:#eff2f6;
+  --n2-texto:#0b1a33;--n2-sub:#5b6b80;--n2-borda:#e3e8ef;--n2-azul:#1877f1;--n2-azul2:#0b63d6;--n2-ok:#0eb96f;--n2-erro:#dc2626;--n2-alerta:#d97706}
+html,body.n2{margin:0!important;padding:0!important;background:var(--n2-fundo)!important;color:var(--n2-texto);
+  font-family:"Inter","Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif!important;font-size:14px;display:block!important;min-height:100vh}
+body.n2 *{box-sizing:border-box}
+.n2-app{display:flex;min-height:100vh}
+/* ---------- lateral ---------- */
+.n2-lateral{width:252px;flex-shrink:0;background:linear-gradient(180deg,#09382a 0%,var(--n2-verde) 40%,#072e21 100%);color:#e8f2ee;
+  display:flex;flex-direction:column;position:sticky;top:0;height:100vh;overflow-y:auto;padding:22px 12px 16px}
+.n2-logo{display:block;padding:0 14px 20px;line-height:0}
+.n2-logo img{width:170px;max-width:100%;height:auto}
+.n2-menu{display:flex;flex-direction:column;gap:4px}
+.n2-menu a,.n2-menu span.n2-item{display:flex;align-items:center;gap:14px;padding:12px 16px;border-radius:8px;color:#e3efe9;text-decoration:none;
+  font-size:15px;font-weight:500;border:1px solid transparent;transition:background .15s}
+.n2-menu a:hover{background:rgba(255,255,255,.07)}
+.n2-menu a:focus-visible{outline:2px solid #fff;outline-offset:1px}
+.n2-menu a.ativo{background:var(--n2-ativo);border-color:#1a6a4c;color:#fff;font-weight:600;box-shadow:inset 3px 0 0 #3ddc97}
+.n2-menu svg{width:20px;height:20px;flex-shrink:0;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;opacity:.92}
+.n2-menu .n2-sep{height:1px;background:var(--n2-linha);margin:14px 10px}
+.n2-menu .n2-secao{font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--n2-mudo);padding:4px 16px 6px}
+.n2-menu .n2-desab{color:var(--n2-mudo);cursor:not-allowed}
+.n2-menu .n2-desab small{font-size:12px;opacity:.85}
+.n2-rodape{margin-top:auto;padding:16px 16px 0;font-size:12px;color:var(--n2-mudo)}
+.n2-rodape i{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--n2-ok);margin-right:6px}
+/* ---------- área principal ---------- */
+.n2-principal{flex:1;min-width:0;display:flex;flex-direction:column}
+.n2-topo{display:flex;align-items:center;gap:16px;background:#f7f9fc;border-bottom:1px solid var(--n2-borda);padding:12px 28px;min-height:64px}
+.n2-topo .n2-marca{font-size:24px;font-weight:700;letter-spacing:-.01em;color:var(--n2-texto);white-space:nowrap}
+.n2-topo .n2-parte{color:var(--n2-sub);font-size:15px;white-space:nowrap}
+.n2-topo .n2-esp{flex:1}
+.n2-pilula{display:inline-flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--n2-borda);border-radius:8px;padding:8px 14px;font-size:14px;color:var(--n2-texto);white-space:nowrap}
+.n2-pilula svg,.n2-sair svg,.n2-btn svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.n2-pilula .n2-perfil{font-size:11px;font-weight:700;background:#e8f0fe;color:var(--n2-azul2);border-radius:999px;padding:2px 8px}
+.n2-sair{display:inline-flex;align-items:center;gap:8px;background:none;border:0;border-left:1px solid var(--n2-borda);padding:8px 4px 8px 18px;
+  font:inherit;font-size:15px;color:var(--n2-texto);cursor:pointer;text-decoration:none}
+.n2-sair:hover{color:var(--n2-erro)}
+.n2-pagina{padding:24px 28px 18px;flex:1}
+.n2-cab-pagina{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:20px}
+.n2-cab-pagina h1{font-size:32px;line-height:1.15;font-weight:700;letter-spacing:-.015em;margin:0 0 6px;color:var(--n2-texto)}
+.n2-cab-pagina .n2-sub{color:var(--n2-sub);font-size:15px}
+.n2-status{display:flex;align-items:center;gap:8px;font-size:15px;color:var(--n2-sub);margin-top:2px}
+.n2-status b{color:#109a5d;font-weight:500} .n2-status i{width:10px;height:10px;border-radius:50%;background:var(--n2-ok);display:inline-block}
+.n2-status.off b{color:var(--n2-erro)} .n2-status.off i{background:var(--n2-erro)}
+.n2-acoes{display:flex;gap:10px;align-items:center}
+.n2-btn{display:inline-flex;align-items:center;gap:8px;border-radius:8px;padding:10px 18px;font:inherit;font-size:15px;font-weight:600;cursor:pointer;
+  border:1px solid var(--n2-borda);background:#fff;color:var(--n2-texto);text-decoration:none}
+.n2-btn.prim{background:var(--n2-azul);border-color:var(--n2-azul);color:#fff}
+.n2-btn:hover{filter:brightness(.97)}
+/* proteção do layout contra o CSS antigo (button, label, input, a globais) */
+body.n2 .n2-topo button.n2-sair{background:none!important;color:var(--n2-texto)!important;margin:0!important;padding:8px 4px 8px 18px!important;border:0!important;border-left:1px solid var(--n2-borda)!important;border-radius:0!important;font-weight:400!important;font-size:15px!important;width:auto!important}
+body.n2 .n2-topo button.n2-sair:hover{color:var(--n2-erro)!important}
+body.n2 .n2-pagina button.n2-btn,body.n2 .n2-pagina a.n2-btn{background:#fff!important;color:var(--n2-texto)!important;border:1px solid var(--n2-borda)!important;margin:0!important;padding:10px 18px!important;font-size:15px!important;width:auto!important;border-radius:8px!important}
+body.n2 .n2-pagina .n2-btn.prim{background:var(--n2-azul)!important;border-color:var(--n2-azul)!important;color:#fff!important}
+body.n2 .n2-lateral a{margin:0;width:auto}
+.n2-nota{text-align:right;color:#7b8796;font-size:12px;padding:6px 28px 16px}
+/* ---------- componentes (telas antigas e novas) ---------- */
+.n2-pagina .card,.n2-pagina .n2-card,.n2-pagina section.card{background:#fff!important;border:1px solid var(--n2-borda)!important;border-radius:12px!important;
+  box-shadow:0 1px 2px rgba(16,24,40,.04)!important;padding:20px!important;margin-bottom:18px}
+.n2-pagina .card h2,.n2-pagina .card h3,.n2-pagina .card-header,.n2-pagina .card-title{font-size:17px!important;font-weight:600!important;color:var(--n2-texto)!important;
+  border-bottom:1px solid #eef1f5!important;padding-bottom:12px!important;margin:0 0 14px!important;background:none!important}
+.n2-pagina table{width:100%;border-collapse:collapse;font-size:14px;background:#fff}
+.n2-pagina th{background:#eef2f5!important;color:#1f2a3d!important;font-weight:500!important;font-size:14px!important;text-transform:none!important;
+  letter-spacing:0!important;text-align:left;padding:10px 14px!important;border:0!important}
+.n2-pagina td{padding:10px 14px!important;border:0!important;border-bottom:1px solid #edf0f4!important;color:var(--n2-texto)}
+.n2-pagina tr:last-child td{border-bottom:0!important}
+.n2-pagina tbody tr:hover td{background:#f8fafc}
+.n2-pagina input:not([type=checkbox]):not([type=radio]):not([type=hidden]),.n2-pagina select,.n2-pagina textarea{
+  border:1px solid #d5dce6!important;border-radius:8px!important;padding:9px 12px!important;font:inherit;font-size:14px!important;background:#fff!important;color:var(--n2-texto)}
+.n2-pagina input:focus,.n2-pagina select:focus,.n2-pagina textarea:focus{outline:none;border-color:var(--n2-azul)!important;box-shadow:0 0 0 3px rgba(24,119,241,.15)}
+.n2-pagina label{color:#344054;font-weight:500}
+.n2-pagina button,.n2-pagina input[type=submit],.n2-pagina .btn{background:var(--n2-azul)!important;border:1px solid var(--n2-azul)!important;color:#fff!important;
+  border-radius:8px!important;padding:9px 16px!important;font:inherit;font-size:14px!important;font-weight:600!important;cursor:pointer}
+.n2-pagina button.sec,.n2-pagina .btn-secondary,.n2-pagina button.secundario{background:#fff!important;color:var(--n2-texto)!important;border-color:var(--n2-borda)!important}
+.n2-pagina button.perigo,.n2-pagina .btn-danger,.n2-pagina button.danger{background:var(--n2-erro)!important;border-color:var(--n2-erro)!important}
+.n2-pagina button:focus-visible{outline:3px solid #fbbf24;outline-offset:1px}
+.n2-pagina pre{background:#0f172a;color:#e2e8f0;border-radius:10px;padding:12px 14px;font-size:12.5px;line-height:1.6;font-family:ui-monospace,"JetBrains Mono",Consolas,monospace}
+.n2-pagina .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:16px}
+.n2-pagina .kv{background:#fff;border:1px solid var(--n2-borda);border-radius:12px;padding:14px 18px;font-size:14px;color:#344054;position:relative}
+.n2-pagina .kv b{display:block;font-size:22px;font-weight:700;color:var(--n2-texto);margin-top:4px;letter-spacing:-.01em}
+.n2-pagina .msg{border-radius:10px!important;padding:11px 14px!important;font-size:14px!important}
+.n2-pagina .estado-ativo{color:#109a5d!important}.n2-pagina .estado-ativo::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--n2-ok);margin-right:8px}
+.n2-pagina .estado-inativo{color:var(--n2-erro)!important}.n2-pagina .estado-inativo::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--n2-erro);margin-right:8px}
+.n2-pagina .panel{background:#fff!important;border:1px solid var(--n2-borda)!important;border-radius:12px!important;box-shadow:0 1px 2px rgba(16,24,40,.04)!important;padding:20px!important;margin-bottom:18px}
+.n2-pagina .panel-header{display:flex;align-items:baseline;justify-content:space-between;gap:12px;border-bottom:1px solid #eef1f5;padding-bottom:12px;margin:0 0 14px!important;background:none!important}
+.n2-pagina .panel-header h3,.n2-pagina .panel-header h2{font-size:17px!important;font-weight:600!important;margin:0!important;color:var(--n2-texto)!important}
+.n2-pagina .panel-header span,.n2-pagina .panel-header small{color:#7b8796;font-size:13px}
+.n2-abas{display:flex;gap:6px;border-bottom:1px solid var(--n2-borda);margin:0 0 16px}
+.n2-abas a,.n2-abas button{background:none!important;border:0!important;border-bottom:3px solid transparent!important;border-radius:0!important;color:#344054!important;
+  padding:10px 22px!important;font-weight:500!important;cursor:pointer;text-decoration:none}
+.n2-abas .ativo{color:var(--n2-azul2)!important;border-bottom-color:var(--n2-azul)!important}
+.n2-selo{display:inline-block;border-radius:6px;padding:2px 10px;font-size:12px;font-weight:600;background:#e8f0fe;color:#1d4ed8}
+/* ---------- login / anônimo ---------- */
+.n2-anon{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;background:linear-gradient(135deg,#083123,#0f553b)}
+.n2-anon .n2-anon-caixa{background:#fff;border-radius:16px;padding:28px;max-width:440px;width:100%;box-shadow:0 20px 50px rgba(0,0,0,.25)}
+.n2-anon .n2-anon-caixa img{width:190px;display:block;margin:0 auto 16px}
+@media (max-width:900px){.n2-lateral{width:76px;padding:16px 8px}.n2-menu a span,.n2-menu .n2-secao,.n2-rodape,.n2-logo img{display:none}.n2-topo .n2-parte{display:none}}
+</style>
+</head>
+<body class="n2">
+{% if request.user.is_authenticated %}{% n2_perfil as n2p %}
+<div class="n2-app">
+  <div class="n2-lateral" role="navigation" aria-label="Menu principal">
+    <a class="n2-logo" href="/" title="Instituto Federal do Ceará"><img src="{% static 'console/img/ifce-logo-branca.png' %}" alt="Instituto Federal do Ceará" width="170" height="62"></a>
+    <div class="n2-menu">
+      <a href="/" class="{% if request.path == '/' %}ativo{% endif %}"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg><span>Visão geral</span></a>
+      <a href="/arquivos/" class="{% if request.path == '/arquivos/' %}ativo{% endif %}"><svg viewBox="0 0 24 24"><path d="M3 6a2 2 0 0 1 2-2h4l2 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Arquivos FTP</span></a>
+      <a href="/email/" class="{% if request.path == '/email/' %}ativo{% endif %}"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M2 6l10 7 10-7"/></svg><span>Servidor de e-mail</span></a>
+      <a href="/ssh/" class="{% if request.path == '/ssh/' %}ativo{% endif %}"><svg viewBox="0 0 24 24"><path d="M4 17l6-5-6-5M12 19h8"/></svg><span>Acesso SSH</span></a>
+      {% if request.user.is_superuser or request.user.groups.all %}<a href="/usuarios/" class="{% if request.path == '/usuarios/' %}ativo{% endif %}"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M16 4a4 4 0 0 1 0 8M22 21a7 7 0 0 0-4-6"/></svg><span>Usuários</span></a>{% endif %}
+      <div class="n2-sep" role="separator"></div>
+      <div class="n2-secao">Parte 2 · Serviços de rede</div>
+      <a href="/dns/" class="{% if request.path == '/dns/' %}ativo{% endif %}"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20"/></svg><span>DNS</span></a>
+      <a href="/dhcp/" class="{% if request.path == '/dhcp/' %}ativo{% endif %}"><svg viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="6" rx="1"/><rect x="2" y="16" width="6" height="6" rx="1"/><rect x="16" y="16" width="6" height="6" rx="1"/><path d="M12 8v4M5 16v-4h14v4"/></svg><span>DHCP</span></a>
+      <a href="/lb/" class="{% if request.path == '/lb/' %}ativo{% endif %}"><svg viewBox="0 0 24 24"><path d="M12 3v18M5 7h14M5 7l-3 7a3 3 0 0 0 6 0zM19 7l-3 7a3 3 0 0 0 6 0zM8 21h8"/></svg><span>Balanceamento</span></a>
+      {% if n2p == "ADMIN" or n2p == "OPERADOR" %}<a href="/auditoria/" class="{% if request.path == '/auditoria/' %}ativo{% endif %}"><svg viewBox="0 0 24 24"><path d="M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5z"/><path d="M9 12l2 2 4-4"/></svg><span>Auditoria</span></a>{% endif %}
+      <a href="/lab/" class="{% if request.path == '/lab/' %}ativo{% endif %}"><svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg><span>Laboratório Virtual</span></a>
+    </div>
+    <div class="n2-rodape"><i></i>Console N2 · Parte 2</div>
+  </div>
+  <div class="n2-principal">
+    <div class="n2-topo" role="banner">
+      <span class="n2-marca">Console integrado de serviços</span><span class="n2-parte">N2 · Parte 2</span>
+      <span class="n2-esp"></span>
+      <span class="n2-pilula" title="Servidor selecionado"><svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="8" rx="2"/><rect x="2" y="13" width="20" height="8" rx="2"/><path d="M6 7h.01M6 17h.01"/></svg>Debian · 192.168.100.10</span>
+      <span class="n2-pilula" title="Usuário e perfil"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>{{ request.user.get_full_name|default:request.user.username }}{% if n2p %} <span class="n2-perfil">{{ n2p }}</span>{% endif %}</span>
+      <form method="post" action="{% url 'logout' %}" style="margin:0">{% csrf_token %}<button type="submit" class="n2-sair"><svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>Sair</button></form>
+    </div>
+    <div class="n2-pagina">
+      <div class="n2-cab-pagina">
+        <div>
+          <h1>{% block n2_h1 %}{% endblock %}</h1>
+          <div class="n2-sub">{% block n2_sub %}{% endblock %}</div>
+          <div class="n2-status" id="n2-status" role="status" aria-live="polite"><i></i><b>Conectado</b> · <span id="n2-atualizado">atualizado agora</span></div>
+        </div>
+        <div class="n2-acoes">{% block n2_acoes %}<button type="button" class="n2-btn" onclick="location.reload()"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>Atualizar</button>{% endblock %}</div>
+      </div>
+{% else %}
+<div class="n2-anon"><div class="n2-anon-caixa">
+  <img src="{% static 'console/img/ifce-logo.png' %}" alt="Instituto Federal do Ceará" width="190" height="69">
+  <div class="n2-pagina" style="padding:0">
+{% endif %}
+      {% block n2_avisos %}{% endblock %}
+      {% block n2_conteudo %}{% endblock %}
+{% if request.user.is_authenticated %}
+    </div>
+    <div class="n2-nota">IFCE · Console N2 · Engenharia de Software</div>
+  </div>
+</div>
+<script>
+// Linha "Conectado · atualizado há X s": as telas chamam n2Status(true|false) a cada coleta
+(function(){
+  var ultimo = Date.now();
+  window.n2Status = function(ok){
+    var s = document.getElementById("n2-status"); if(!s) return;
+    s.classList.toggle("off", !ok);
+    s.querySelector("b").textContent = ok ? "Conectado" : "Sem resposta do servidor (dados desatualizados)";
+    if (ok) ultimo = Date.now();
+  };
+  setInterval(function(){
+    var e = document.getElementById("n2-atualizado"); if(!e) return;
+    var s = Math.round((Date.now()-ultimo)/1000);
+    e.textContent = s < 2 ? "atualizado agora" : "atualizado há " + s + " s";
+  }, 1000);
+})();
+</script>
+{% else %}
+  </div>
+</div></div>
+{% endif %}
+{% block n2_js_base %}{% endblock %}
+{% block n2_scripts %}{% endblock %}
+</body>
+</html>

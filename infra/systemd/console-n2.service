@@ -1,0 +1,21 @@
+# Sprint 2.5 - Console N2 (Django) servido pelo gunicorn. Só escuta em 127.0.0.1; o acesso é pelo Apache HTTPS.
+[Unit]
+Description=Console N2 (Django + gunicorn)
+After=network.target console-agent.service
+
+[Service]
+Type=simple
+User=aleks
+Group=aleks
+WorkingDirectory=/home/aleks/console-n2
+EnvironmentFile=/etc/console-n2/console-n2.env
+Environment=HOME=/home/aleks
+ExecStart=/home/aleks/console-n2/venv/bin/gunicorn --workers 3 --bind 127.0.0.1:8001 --timeout 120 --access-logfile - --error-logfile - --forwarded-allow-ips 127.0.0.1 core.wsgi:application
+Restart=on-failure
+RestartSec=3
+# NoNewPrivileges desligado: o código do console chama sudo
+ProtectSystem=full
+
+[Install]
+WantedBy=multi-user.target
+

@@ -1,0 +1,13 @@
+{
+  "zona": "empresa.test",
+  "serial": 2026120300,
+  "registros": [
+    {"id": 1, "nome": "servidor", "tipo": "A", "valor": "192.168.100.10", "ttl": 3600, "protegido": true},
+    {"id": 2, "nome": "ns1",      "tipo": "A", "valor": "192.168.100.10", "ttl": 3600, "protegido": true},
+    {"id": 3, "nome": "@",        "tipo": "MX", "valor": "10 mail",       "ttl": 3600},
+    {"id": 4, "nome": "site",     "tipo": "A", "valor": "192.168.100.10", "ttl": 3600},
+    {"id": 5, "nome": "mail",     "tipo": "A", "valor": "192.168.100.10", "ttl": 3600},
+    {"id": 6, "nome": "console",  "tipo": "A", "valor": "192.168.100.10", "ttl": 3600},
+    {"id": 7, "nome": "ubuntu",   "tipo": "A", "valor": "192.168.100.20", "ttl": 3600}
+  ]
+}

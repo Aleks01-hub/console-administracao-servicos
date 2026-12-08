@@ -1,0 +1,345 @@
+{% extends "console/n2_base.html" %}
+{% load static %}
+{# n2-layout-convertida: tela antiga convertida para o layout do mockup (console/n2_base.html). Original no backup. #}
+{% block n2_titulo %}Console Integrado de Serviços - N2 Parte 1{% endblock %}
+{% block n2_head %}<script src="{% static 'console/js/chart.umd.min.js' %}"></script>
+<link rel="stylesheet" href="{% static 'console/css/style.css' %}">{% endblock %}
+{% block n2_h1 %}Visão geral do servidor{% endblock %}
+{% block n2_sub %}Conectado • Atualizado <strong id="timestamp">há 1s</strong>{% endblock %}
+{% block n2_conteudo %}
+<!-- Header superior -->
+        
+
+        <!-- 2. Cartões Superiores de Métricas -->
+        <section class="metrics-grid">
+            <div class="card-metric">
+                <h4>CPU</h4>
+                <div class="val" id="cpu-val">0%</div>
+                <div class="progress-bar"><div class="progress-fill" id="cpu-bar"></div></div>
+            </div>
+            <div class="card-metric">
+                <h4>Memória</h4>
+                <div class="val" id="ram-val">0 / 0 GB</div>
+                <div class="progress-bar"><div class="progress-fill" id="ram-bar" style="background:#0284c7;"></div></div>
+            </div>
+            <div class="card-metric">
+                <h4>Disco</h4>
+                <div class="val" id="disco-val">0 / 0 GB</div>
+                <div class="progress-bar"><div class="progress-fill" id="disco-bar" style="background:#7c3aed;"></div></div>
+            </div>
+            <div class="card-metric">
+                <h4>Uptime</h4>
+                <div class="val" id="uptime-val">0 h</div>
+                <span style="font-size:0.75rem; color:#22c55e; font-weight:600;">ONLINE</span>
+            </div>
+        </section>
+
+        <!-- 3. Área Central (Gráfico CPU/RAM e Latência HTTP) -->
+        <section class="charts-grid">
+            <div class="panel">
+                <div class="panel-header">
+                    <h3>CPU e memória</h3>
+                    <span>Últimas 15 minutos</span>
+                </div>
+                <canvas id="chartCpuRam" height="100"></canvas>
+            </div>
+            <div class="panel">
+                <div class="panel-header">
+                    <h3>Latência HTTP</h3>
+                    <span>site.empresa.test</span>
+                </div>
+                <div style="font-size: 2rem; font-weight: bold; color: #2563eb; margin: 10px 0;" id="latencia-val">0 ms</div>
+                <canvas id="chartLatencia" height="110"></canvas>
+            </div>
+        </section>
+
+        <!-- 4. Área Inferior (Serviços N1 + Transferências e Logs) -->
+        <section class="bottom-grid">
+
+    <div class="panel services-panel">
+        <div class="panel-header">
+            <h3>Serviços integrados</h3>
+            <span>Monitoramento N1</span>
+        </div>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Serviço</th>
+                    <th>Estado</th>
+                    <th>Porta</th>
+                    <th>Último teste</th><th>Ações (N2)</th>
+                </tr>
+            </thead>
+            <tbody id="tabela-servicos">
+                <!-- Preenchido dinamicamente pelo JS -->
+            </tbody>
+        </table>
+    </div>
+
+    <div class="panel transfers-panel">
+        <div class="panel-header">
+            <h3>Transferências recentes</h3>
+            <span>FTP</span>
+        </div>
+
+        <ul class="logs-list">
+            <li>
+                <span class="transfer-icon">↓</span>
+                <div class="transfer-details">
+                    <strong>relatorio.pdf</strong>
+                    <small>2.4 MB</small>
+                </div>
+                <span class="tag-status">Concluído</span>
+            </li>
+            <li>
+                <span class="transfer-icon">↓</span>
+                <div class="transfer-details">
+                    <strong>teste.txt</strong>
+                    <small>12 KB</small>
+                </div>
+                <span class="tag-status">Concluído</span>
+            </li>
+        </ul>
+    </div>
+
+    <div class="panel technical-logs-panel">
+        <div class="panel-header">
+            <h3>Logs técnicos</h3>
+            <span>Atividade recente</span>
+        </div>
+
+        <ul class="logs-list" id="lista-logs">
+            <!-- Preenchido dinamicamente pelo JS -->
+        </ul>
+    </div>
+
+</section>
+<div hidden aria-hidden="true"><span id="timestamp"></span></div>
+{% endblock %}
+{% block n2_scripts %}
+<script>
+    
+// Histórico dos gráficos
+const LIMITE_PONTOS = 180;
+
+const ctxCpu = document.getElementById('chartCpuRam').getContext('2d');
+
+const chartCpu = new Chart(ctxCpu, {
+    type: 'line',
+    data: {
+        labels: [],
+        datasets: [
+            {
+                label: 'CPU (%)',
+                data: [],
+                borderColor: '#2563eb',
+                backgroundColor: 'rgba(37,99,235,0.1)',
+                tension: 0.3,
+                fill: true
+            },
+            {
+                label: 'RAM (%)',
+                data: [],
+                borderColor: '#16a34a',
+                backgroundColor: 'rgba(22,163,74,0.1)',
+                tension: 0.3,
+                fill: false,
+                pointRadius: 3,
+                pointHoverRadius: 6,
+                borderWidth: 3
+            }
+        ]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: true,
+        animation: false,
+        scales: {
+            y: {
+                min: 0,
+                max: 100,
+                ticks: { callback: valor => valor + '%' }
+            }
+        },
+	plugins: {
+    	    legend: {
+                display: true,
+                position: 'top'
+    	    }
+        }
+    }
+});
+
+const ctxLat = document.getElementById('chartLatencia').getContext('2d');
+
+const chartLat = new Chart(ctxLat, {
+    type: 'line',
+    data: {
+        labels: [],
+        datasets: [{
+            label: 'Latência (ms)',
+            data: [],
+            borderColor: '#2563eb',
+            backgroundColor: 'rgba(37,99,235,0.1)',
+            tension: 0.3,
+            fill: true
+        }]
+    },
+    options: {
+        responsive: true,
+        animation: false,
+        plugins: {
+            legend: { display: false }
+        },
+        scales: {
+            y: { beginAtZero: true }
+        }
+    }
+});
+
+// Atualiza os gráficos sem deixar o histórico crescer indefinidamente
+function adicionarPonto(grafico, valores) {
+    const hora = new Date().toLocaleTimeString('pt-BR');
+
+    grafico.data.labels.push(hora);
+
+    valores.forEach((valor, indice) => {
+        grafico.data.datasets[indice].data.push(valor);
+        if (grafico.data.datasets[indice].data.length > LIMITE_PONTOS) {
+            grafico.data.datasets[indice].data.shift();
+        }
+    });
+
+    if (grafico.data.labels.length > LIMITE_PONTOS) {
+        grafico.data.labels.shift();
+    }
+
+    grafico.update();
+}
+
+function atualizarServicos(servicos) {
+    const tbody = document.getElementById('tabela-servicos');
+    tbody.innerHTML = '';
+
+    servicos.forEach(servico => {
+        const ativo = servico.estado === 'Ativo';
+
+        tbody.innerHTML += `
+            <tr>
+                <td><strong>${servico.nome}</strong></td>
+                <td>
+                    <span class="badge-status"
+                          style="color:${ativo ? '#16a34a' : '#dc2626'}">
+                        <span class="dot"
+                              style="background:${ativo ? '#22c55e' : '#ef4444'}">
+                        </span>
+                        ${servico.estado}
+                    </span>
+                </td>
+                <td>${servico.porta}</td>
+                <td style="color:#64748b">${servico.ultimo_teste}</td>
+            </tr>
+        `;
+    });
+}
+
+function atualizarLogs(logs) {
+    const ulLogs = document.getElementById('lista-logs');
+    ulLogs.innerHTML = '';
+
+    logs.forEach(log => {
+        ulLogs.innerHTML += `
+            <li>
+                <span style="color:#2563eb;font-weight:bold">
+                    ${log.hora}
+                </span>
+                <span class="tag-svc">${log.servico}</span>
+                <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">
+                    ${log.msg}
+                </span>
+            </li>
+        `;
+    });
+}
+
+// Consulta a API Django
+async function carregarDados() {
+    try {
+        const resposta = await fetch('/api/metricas/', {
+            cache: 'no-store'
+        });
+
+        if (!resposta.ok) {
+            throw new Error('Erro HTTP: ' + resposta.status);
+        }
+
+        const data = await resposta.json();
+
+        const ramPercentual = data.ram_total > 0
+            ? (data.ram_usada / data.ram_total) * 100
+            : 0;
+
+        const discoPercentual = data.disco_total > 0
+            ? (data.disco_usado / data.disco_total) * 100
+            : 0;
+
+        // Cartões
+        document.getElementById('cpu-val').innerText =
+            `${Number(data.cpu_uso).toFixed(1)}%`;
+
+        document.getElementById('cpu-bar').style.width =
+            `${data.cpu_uso}%`;
+
+        document.getElementById('ram-val').innerText =
+            `${data.ram_usada} / ${data.ram_total} GB`;
+
+        document.getElementById('ram-bar').style.width =
+            `${ramPercentual}%`;
+
+        document.getElementById('disco-val').innerText =
+            `${data.disco_usado} / ${data.disco_total} GB`;
+
+        document.getElementById('disco-bar').style.width =
+            `${discoPercentual}%`;
+
+        document.getElementById('uptime-val').innerText =
+            data.uptime;
+
+        document.getElementById('latencia-val').innerText =
+            `${data.latencia_http} ms`;
+
+        // Gráfico CPU e RAM
+        adicionarPonto(chartCpu, [
+            Number(data.cpu_uso),
+            Number(ramPercentual.toFixed(1))
+        ]);
+
+        // Gráfico de latência
+        adicionarPonto(chartLat, [
+            Number(data.latencia_http)
+        ]);
+
+        // Serviços e logs
+        atualizarServicos(data.servicos);
+        atualizarLogs(data.logs);
+
+        // Última atualização
+        document.getElementById('timestamp').innerText =
+            (window.falhasN2=0, window.okN2=new Date().toLocaleTimeString('pt-BR'), 'agora ('+window.okN2+')');
+
+    } catch (erro) {
+        console.error('Erro ao buscar métricas:', erro);
+
+        document.getElementById('timestamp').innerText =
+            (window.falhasN2=(window.falhasN2||0)+1, window.falhasN2>=3 ? `Dados desatualizados (última: ${window.okN2||'-'})` : `Falha (${window.falhasN2}/3)`);
+    }
+}
+
+// Primeira coleta e atualização a cada cinco segundos
+carregarDados();
+setInterval(carregarDados, 5000);
+
+    </script>
+<div id="modalCfg" style="display:none;position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:999;align-items:center;justify-content:center;"><div style="background:#fff;padding:20px;border-radius:10px;max-width:380px;width:90%;"><h3 id="cfgTitulo">Configurar</h3><p id="cfgDesc" style="font-size:.85rem;margin:8px 0;"></p><input id="cfgValor" type="number" style="width:100%;padding:8px;margin-bottom:10px;"><div style="display:flex;gap:6px;justify-content:flex-end;"><button type="button" onclick="salvarCfg('restaurar')" id="btnRestCfg">Restaurar</button><button type="button" onclick="salvarCfg('aplicar')">Aplicar</button><button type="button" onclick="document.getElementById('modalCfg').style.display='none'">Fechar</button></div></div></div><script>window.PERFIL_ATUAL="{{ perfil }}";</script><script src="/static/console/js/n2_controls.js"></script>
+{% endblock %}

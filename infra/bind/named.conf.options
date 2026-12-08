@@ -1,0 +1,19 @@
+// /etc/bind/named.conf.options  (Sprint 2 - console N2)
+acl "lab" { 127.0.0.0/8; 192.168.100.0/24; };
+
+options {
+    directory "/var/cache/bind";
+
+    // Escuta só no loopback e na rede interna do laboratório (nunca na NAT)
+    listen-on port 53 { 127.0.0.1; 192.168.100.10; };
+    listen-on-v6 { none; };
+
+    // Nada de resolvedor aberto: consulta e recursão apenas para a rede lab
+    allow-query     { lab; };
+    allow-recursion { lab; };
+    allow-transfer  { none; };
+    recursion yes;
+
+    dnssec-validation auto;
+    version "nao divulgado";
+};

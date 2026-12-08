@@ -1,0 +1,274 @@
+{% extends "console/n2_base.html" %}
+{% load static %}
+{# n2-layout-convertida: tela antiga convertida para o layout do mockup (console/n2_base.html). Original no backup. #}
+{% block n2_titulo %}Servidor de E-mail - Console Integrado de Serviços{% endblock %}
+{% block n2_head %}<link rel="stylesheet" href="{% static 'console/css/style.css' %}">
+<style>
+        .mail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        .mail-field { display: block; font-size: 0.85rem; color: var(--muted); margin-bottom: 4px; font-weight: 600; }
+        .mail-input { width: 100%; padding: 10px; margin-bottom: 12px; border: 1px solid var(--border); border-radius: 7px; box-sizing: border-box; font-size: 0.92rem; }
+        .btn { background: var(--primary); color: #fff; border: none; padding: 10px 16px; border-radius: 7px; cursor: pointer; font-weight: 600; }
+        .btn:hover { opacity: 0.9; }
+        .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+        .mail-table-wrap { overflow-x: auto; margin-top: 10px; }
+        .mail-table-wrap table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+        .mail-table-wrap th, .mail-table-wrap td { padding: 9px; border-bottom: 1px solid var(--border); text-align: left; overflow-wrap: anywhere; }
+        #msgStatus, #msgConsulta { margin-top: 10px; font-weight: 600; }
+        @media (max-width: 900px) { .mail-grid { grid-template-columns: 1fr; } }
+    </style>{% endblock %}
+{% block n2_h1 %}Servidor de e-mail{% endblock %}
+{% block n2_sub %}Envio SMTP (Postfix) e leitura IMAP (Dovecot){% endblock %}
+{% block n2_conteudo %}
+<div class="mail-grid">
+        <section class="panel">
+            <div class="panel-header"><h3>Compor mensagem (SMTP)</h3><span>Postfix • Porta 25</span></div>
+            <form id="formEmail" style="margin-top:12px;">
+                {% csrf_token %}
+                <label class="mail-field">Remetente (Seu e-mail):</label>
+                <input class="mail-input" type="email" id="remetente" value="aluno@empresa.test" required>
+                <label class="mail-field">Senha:</label>
+                <input class="mail-input" type="password" id="senha" required>
+                <label class="mail-field">Destinatário:</label>
+                <input class="mail-input" type="email" id="destinatario" value="suporte@empresa.test" required>
+                <label class="mail-field">Assunto:</label>
+                <input class="mail-input" type="text" id="assunto" value="Teste N2 Console" required>
+                <label class="mail-field">Mensagem:</label>
+                <textarea class="mail-input" id="corpo" rows="4" required>Mensagem enviada via console centralizado N2.</textarea>
+                {% if pode_escrever %}
+                <button type="submit" class="btn" id="btnEnviar">Enviar Mensagem</button>
+                {% else %}
+                <span style="color:#b45309;font-weight:600;">Modo consulta ({{ perfil }}): envio desabilitado.</span>
+                {% endif %}
+            </form>
+            <p id="msgStatus"></p>
+        </section>
+        <section class="panel">
+            <div class="panel-header"><h3>Caixa de correio (IMAP)</h3><span>Dovecot • Porta 143</span></div>
+            <div style="display:flex;gap:10px;align-items:center;margin-top:12px;">
+                <select id="caixaSelect" class="mail-input" style="margin-bottom:0;">
+                    <option value="INBOX">Entrada (INBOX)</option>
+                    <option value="Sent">Enviados (Sent)</option>
+                </select>
+                <button type="button" class="btn" id="btnConsultar" onclick="consultarCaixa()">Consultar</button>
+            </div>
+            <p id="msgConsulta"></p>
+            <div class="mail-table-wrap">
+                <table>
+                    <thead><tr><th>De</th><th>Para</th><th>Assunto</th></tr></thead>
+                    <tbody id="tabelaEmails"><tr><td colspan="3">Nenhuma consulta realizada.</td></tr></tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+
+{% endblock %}
+{% block n2_scripts %}
+<script>
+        const formEmail = document.getElementById('formEmail');
+
+        function obterCSRF() {
+            const campo = document.querySelector(
+                '[name="csrfmiddlewaretoken"]'
+            );
+
+            return campo ? campo.value : '';
+        }
+
+        function mostrarMensagem(elemento, mensagem, sucesso) {
+            elemento.textContent = mensagem;
+            elemento.style.color = sucesso ? 'green' : 'red';
+        }
+
+        // ENVIO DE E-MAIL
+        if (formEmail) formEmail.addEventListener('submit', async function(e) {
+            e.preventDefault();
+
+            const status = document.getElementById('msgStatus');
+            const botao = document.getElementById('btnEnviar');
+
+            const formData = new FormData();
+
+            formData.append(
+                'remetente',
+                document.getElementById('remetente').value
+            );
+
+            formData.append(
+                'senha',
+                document.getElementById('senha').value
+            );
+
+            formData.append(
+                'destinatario',
+                document.getElementById('destinatario').value
+            );
+
+            formData.append(
+                'assunto',
+                document.getElementById('assunto').value
+            );
+
+            formData.append(
+                'corpo',
+                document.getElementById('corpo').value
+            );
+
+            botao.disabled = true;
+            mostrarMensagem(status, 'Enviando mensagem...', true);
+
+            try {
+                const resposta = await fetch('/api/email/enviar/', {
+                    method: 'POST',
+                    headers: {
+                        'X-CSRFToken': obterCSRF()
+                    },
+                    body: formData
+                });
+
+                const dados = await resposta.json();
+
+                if (!resposta.ok || !dados.sucesso) {
+                    throw new Error(
+                        dados.erro || 'Não foi possível enviar o e-mail.'
+                    );
+                }
+
+                if (dados.aviso) {
+                    mostrarMensagem(status, 'Atenção: ' + dados.aviso, true);
+                    status.style.color = '#b45309';
+                } else {
+                    mostrarMensagem(
+                        status,
+                        dados.mensagem || 'Operação concluída.',
+                        true
+                    );
+                }
+
+            } catch (erro) {
+                mostrarMensagem(
+                    status,
+                    'Erro: ' + erro.message,
+                    false
+                );
+            } finally {
+                botao.disabled = false;
+            }
+        });
+
+        // CONSULTA DA CAIXA IMAP
+        async function consultarCaixa() {
+
+            const status = document.getElementById('msgConsulta');
+            const tbody = document.getElementById('tabelaEmails');
+            const botao = document.getElementById('btnConsultar');
+
+            const usuario = document.getElementById('remetente').value;
+            const senha = document.getElementById('senha').value;
+            const caixa = document.getElementById('caixaSelect').value;
+
+            if (!usuario || !senha) {
+                mostrarMensagem(
+                    status,
+                    'Informe o e-mail e a senha para consultar a caixa.',
+                    false
+                );
+                return;
+            }
+
+            const formData = new FormData();
+
+            formData.append('usuario', usuario);
+            formData.append('senha', senha);
+            formData.append('caixa', caixa);
+
+            botao.disabled = true;
+            tbody.replaceChildren();
+
+            mostrarMensagem(
+                status,
+                'Consultando caixa de correio...',
+                true
+            );
+
+            try {
+                const resposta = await fetch('/api/email/ler/', {
+                    method: 'POST',
+                    headers: {
+                        'X-CSRFToken': obterCSRF()
+                    },
+                    body: formData
+                });
+
+                const dados = await resposta.json();
+
+                if (!resposta.ok || !dados.sucesso) {
+                    throw new Error(
+                        dados.erro || 'Não foi possível consultar a caixa.'
+                    );
+                }
+
+                if (!dados.emails || dados.emails.length === 0) {
+                    mostrarMensagem(
+                        status,
+                        'Consulta realizada. Nenhuma mensagem encontrada.',
+                        true
+                    );
+
+                    const linha = document.createElement('tr');
+                    const celula = document.createElement('td');
+
+                    celula.colSpan = 3;
+                    celula.textContent = 'Nenhuma mensagem encontrada.';
+
+                    linha.appendChild(celula);
+                    tbody.appendChild(linha);
+
+                    return;
+                }
+
+                dados.emails.forEach(email => {
+                    const linha = document.createElement('tr');
+
+                    const de = document.createElement('td');
+                    const para = document.createElement('td');
+                    const assunto = document.createElement('td');
+
+                    de.textContent = email.de || '-';
+                    para.textContent = email.para || '-';
+                    assunto.textContent = email.assunto || '(Sem assunto)';
+
+                    linha.appendChild(de);
+                    linha.appendChild(para);
+                    linha.appendChild(assunto);
+
+                    tbody.appendChild(linha);
+                });
+
+                mostrarMensagem(
+                    status,
+                    dados.emails.length + ' mensagem(ns) encontrada(s).',
+                    true
+                );
+
+            } catch (erro) {
+                mostrarMensagem(
+                    status,
+                    'Erro: ' + erro.message,
+                    false
+                );
+
+                const linha = document.createElement('tr');
+                const celula = document.createElement('td');
+
+                celula.colSpan = 3;
+                celula.textContent = 'Falha na consulta.';
+
+                linha.appendChild(celula);
+                tbody.appendChild(linha);
+
+            } finally {
+                botao.disabled = false;
+            }
+        }
+    </script>
+{% endblock %}
