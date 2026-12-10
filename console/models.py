@@ -16,6 +16,17 @@ class AuditoriaEvento(models.Model):
     class Meta:
         ordering = ["-criado_em"]
 
+    # Seção 7.3: a trilha só recebe inserções. Alterar ou apagar um evento pelo Django
+    # levanta erro; no banco, os gatilhos da migração 0003 recusam UPDATE e DELETE.
+    # Não é inviolável para quem administra o SQLite ou o sistema operacional.
+    def save(self, *args, **kwargs):
+        if self.pk is not None and AuditoriaEvento.objects.filter(pk=self.pk).exists():
+            raise PermissionError("Eventos de auditoria não podem ser alterados.")
+        super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        raise PermissionError("Eventos de auditoria não podem ser excluídos.")
+
 class TarefaOperacao(models.Model):
     ESTADOS = [
         ("SOLICITADA", "Solicitada"),
