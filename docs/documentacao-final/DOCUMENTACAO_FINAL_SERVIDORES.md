@@ -26,9 +26,9 @@
 1. Como ler este documento
 2. Linha do tempo do semestre
 3. Etapa 0 · Ambiente base: hospedeiro, VMs e rede
-4. Etapa 1 · Serviços da N1 (Apache, vsftpd, Postfix, Dovecot, OpenSSH)
-5. Etapa 2 · Console web Django (N2 Parte 1)
-6. Etapa 3 · Agente local `console-agent` (Sprint 1)
+4. Etapa 1 · N1: montagem do laboratório e dos serviços
+5. Etapa 2 · N2 Parte 1: console web integrado
+6. Etapa 3 · N2 Parte 2: agente local, auditoria e operação dos serviços (Sprint 1)
 7. Etapa 4 · DNS com BIND 9 (Sprint 2, incremento 1)
 8. Etapa 5 · DHCP com Kea DHCPv4 (Sprint 2, incremento 2)
 9. Etapa 6 · Integração do agente e do console com DNS/DHCP e migração do Ubuntu (Sprint 2)
@@ -52,15 +52,15 @@ Cada etapa segue a ordem real em que o ambiente foi montado durante o semestre. 
 - **Conferência:** como provar que o serviço subiu.
 - **Reversão:** como voltar ao estado anterior, quando existe.
 
-Convenções: valores entre `< >` dependem do ambiente; `sudo` indica execução como `root`. Os comandos foram tirados da documentação técnica do repositório (`docs/03`, `docs/06`, `docs/08`, guias das sprints e ADRs), que continua sendo a referência detalhada.
+Convenções: valores entre `< >` dependem do ambiente; `sudo` indica execução como `root`. Os comandos da N1 e da N2 Parte 1 seguem os enunciados da disciplina; os demais foram tirados da documentação técnica do repositório (`docs/03`, `docs/06`, `docs/08`, guias das sprints e ADRs), que continua sendo a referência detalhada.
 
 ## 2. Linha do tempo do semestre
 
 | Fase | O que foi iniciado | Serviços / processos novos |
 |---|---|---|
-| N1 | Servidor Debian com os serviços básicos da empresa fictícia | `apache2` :80, `vsftpd` :21, `postfix` :25, `dovecot` :143, `ssh` :22 |
-| N2 Parte 1 | Console web em Django com login, perfis, visão geral, FTP, e-mail e SSH | `runserver` :8080 |
-| Sprint 1 | Agente local privilegiado, ciclo de vida dos serviços, configuração validada, auditoria e tarefas | `console-agent` 127.0.0.1:9001 |
+| N1 | Laboratório VirtualBox (Debian + Ubuntu, rede interna) e serviços da empresa fictícia, demonstrados em aula | `apache2` :80, `vsftpd` :21, `postfix` :25, `dovecot` :143, `ssh` :22 |
+| N2 Parte 1 | Console web em Django com login, perfis, mockup, métricas, FTP, e-mail, SSH e logs, demonstrado em aula | `runserver` :8080 |
+| N2 Parte 2 · Sprint 1 | Agente local privilegiado, ciclo de vida dos serviços, configuração validada, auditoria e tarefas | `console-agent` 127.0.0.1:9001 |
 | Sprint 2 | Incremento 1 (DNS) e incremento 2 (DHCP); Ubuntu migrado para DHCP e DNS interno | `named` :53, `kea-dhcp4-server` :67 |
 | Sprint 2.5 | HTTPS no painel, gunicorn como serviço, cookies seguros, limite de login | `console-n2` (gunicorn 127.0.0.1:8001), Apache :443 |
 | Sprint 3 | Incremento 3: laboratório virtual (clones de `BASE-LINUX-v1` com RDP) | Agente VirtualBox no Windows 127.0.0.1:9101, VMs `LAB-*` |
@@ -70,7 +70,7 @@ Convenções: valores entre `< >` dependem do ambiente; `sudo` indica execução
 ```text
    Início do semestre                                                    Parte final
    ───────────────────────────────────────────────────────────────────────────────────►
-   N1 ──► Parte 1 ──► Sprint 1 ──► Sprint 2 ──► Sprint 2.5 ──► Sprint 3 ──► Sprint 4 ──► Entrega
+   N1 ──► N2 P1 ──► Sprint 1 ──► Sprint 2 ──► Sprint 2.5 ──► Sprint 3 ──► Sprint 4 ──► Entrega
    base     Django     agente      DNS+DHCP     HTTPS          laboratório   HAProxy       docs+tag
 ```
 
@@ -146,9 +146,100 @@ ip -br addr show enp0s8            # 192.168.100.10/24
  NAT do VirtualBox — Internet só para apt (nenhum serviço escuta nela)
 ```
 
-## 4. Etapa 1 · Serviços da N1 (início do semestre)
+## 4. Etapa 1 · N1: montagem do laboratório e dos serviços (início do semestre)
 
-**Objetivo:** os serviços da empresa fictícia que o console passou a operar.
+**Objetivo:** montar o laboratório de servidores da empresa fictícia `empresa.test`. Tudo o que vem depois foi construído sobre esta base, que foi **preservada** até o fim do semestre (mesmas VMs, mesma rede, mesmos IPs, nomes e portas).
+
+> **Como esta etapa foi avaliada:** na N1, o professor não pediu prints nem relatório. Cada serviço foi configurado seguindo o roteiro da disciplina e **demonstrado ao vivo** em aula. Por isso esta seção registra o que foi montado e os comandos de conferência que comprovam o estado do ambiente. São os mesmos comandos que o enunciado da N2 lista como referência da N1 (seção 7).
+
+### 4.1 O que foi montado
+
+| Item | Configuração da N1 |
+|---|---|
+| Plataforma | VirtualBox com VM **Debian 13** (servidor) e VM **Ubuntu** (cliente) |
+| Rede | Rede interna `lab`; Debian `192.168.100.10/24` estático; Ubuntu `192.168.100.20/24` estático; Debian com uma segunda placa em NAT só para atualizações |
+| Nomes | `site.empresa.test` e `mail.empresa.test` → 192.168.100.10 (na N1, resolvidos pelo `/etc/hosts` do Ubuntu; na Sprint 2 passaram para o DNS próprio) |
+| Site (HTTP) | **Apache** publicando o site da empresa e o diretório `/srv/portal/arquivos` em `http://site.empresa.test/arquivos/` |
+| Arquivos (FTP) | **vsftpd** escutando em `192.168.100.10:21`, conta `ftpuser` restrita ao diretório de arquivos; o Apache só **lê** esse diretório, sem permissão de escrita |
+| Correio | **Postfix** (SMTP :25) e **Dovecot** (IMAP :143) com caixas **Maildir**, contas `aluno@empresa.test` e `suporte@empresa.test` |
+| Acesso remoto | **OpenSSH** com autenticação por chave (`~/.ssh/id_ed25519_redes_n1` no Ubuntu, usuário `administrador`) e `AllowUsers` limitando as contas que entram |
+
+### 4.2 Passo a passo de inicialização (Debian, `root`)
+
+1. Instalar os pacotes dos cinco serviços:
+
+```bash
+sudo apt update
+sudo apt install -y apache2 vsftpd postfix dovecot-imapd openssh-server
+```
+
+2. Configurar cada serviço conforme o roteiro da N1: site e `/srv/portal/arquivos` no Apache, usuário `ftpuser` e diretório no vsftpd (`listen_address=192.168.100.10`), domínio `empresa.test` e Maildir no Postfix/Dovecot, chave pública e `AllowUsers` no `sshd_config`.
+3. Habilitar e iniciar os serviços para que subam junto com o Debian:
+
+```bash
+sudo systemctl enable --now apache2 vsftpd postfix dovecot ssh
+```
+
+### 4.3 Conferência (comandos de referência)
+
+**Serviços e portas (Debian):**
+
+```bash
+ip -br addr
+systemctl status apache2 vsftpd postfix dovecot ssh --no-pager
+sudo ss -lntp | grep -E ':(21|22|25|80|143) '
+for servico in apache2 vsftpd postfix dovecot ssh; do
+  systemctl show "$servico" -p Id -p LoadState -p ActiveState -p SubState
+done
+```
+
+**Nomes e site (Ubuntu):**
+
+```bash
+ip -br addr
+getent hosts site.empresa.test mail.empresa.test
+curl --fail --max-time 5 http://site.empresa.test/
+```
+
+**FTP e publicação HTTP com integridade (Ubuntu):** os três hashes precisam ser iguais.
+
+```bash
+curl --user ftpuser --ftp-pasv --max-time 30 -T relatorio.pdf ftp://192.168.100.10/arquivos/relatorio.pdf
+curl --user ftpuser --ftp-pasv ftp://192.168.100.10/arquivos/
+curl --user ftpuser --ftp-pasv -o copia-ftp.pdf ftp://192.168.100.10/arquivos/relatorio.pdf
+curl --fail -o copia-http.pdf http://site.empresa.test/arquivos/relatorio.pdf
+sha256sum relatorio.pdf copia-ftp.pdf copia-http.pdf
+```
+
+**Permissões do diretório publicado (Debian):** leitura deve dar `0` e escrita deve dar valor diferente de zero.
+
+```bash
+sudo -u www-data test -r /srv/portal/arquivos/relatorio.pdf; echo $?
+sudo -u www-data test -w /srv/portal/arquivos; echo $?
+```
+
+**Correio (Debian):** confirma a entrega na caixa do destinatário e a cópia em Enviados do remetente.
+
+```bash
+sudo doveadm mailbox list -u aluno
+sudo doveadm search -u suporte mailbox INBOX HEADER Subject "Teste N2"
+sudo doveadm search -u aluno mailbox Sent HEADER Subject "Teste N2"
+sudo postqueue -p
+```
+
+**SSH (Ubuntu → Debian):**
+
+```bash
+ssh -i ~/.ssh/id_ed25519_redes_n1 administrador@192.168.100.10
+whoami; hostnamectl --static
+```
+
+**Logs técnicos (Debian):**
+
+```bash
+sudo journalctl -u ssh -u vsftpd -u dovecot --since "10 minutes ago" -n 100 --no-pager
+sudo tail -n 30 /var/log/apache2/access.log
+```
 
 | Serviço | Pacote / unidade | Porta | Versão final |
 |---|---|---|---|
@@ -158,30 +249,27 @@ ip -br addr show enp0s8            # 192.168.100.10/24
 | Correio (leitura) | `dovecot` | 143/tcp | 2.4.1 |
 | Acesso remoto | `ssh` (OpenSSH) | 22/tcp | 10.0p2 |
 
-Inicialização e conferência (Debian, `root`):
+## 5. Etapa 2 · N2 Parte 1: console web integrado
 
-```bash
-sudo apt install -y apache2 vsftpd postfix dovecot-imapd openssh-server
-sudo systemctl enable --now apache2 vsftpd postfix dovecot ssh
-systemctl is-active apache2 vsftpd postfix dovecot ssh
-sudo ss -lntp | grep -E ':(21|22|25|80|143) '
-apache2 -v; vsftpd -v; postconf mail_version; dovecot --version; ssh -V
-```
+**Objetivo:** transformar o laboratório em um produto de software. Um **console web** acessado pelo navegador do Ubuntu passou a operar os cinco serviços da N1 com os dados vindos do Debian. Não é uma página de links: o backend fala os protocolos de verdade.
 
+> **Como esta etapa foi avaliada:** assim como na N1, a Parte 1 foi **demonstrada ao vivo** ao professor, sem exigência de prints. As figuras desta seção foram tiradas depois, no reteste do projeto final, com as mesmas telas.
 
-<figure><img src="../../evidencias/sprint2/T-BASE-servicos-apache-parado-pelo-painel.png"><figcaption>Figura 1 · Serviços da N1 operados pelo painel (estado, iniciar, parar, reiniciar).</figcaption></figure>
+### 5.1 O que o console entregou
 
-<figure><img src="../../evidencias/sprint2/T-BASE-ftp-upload.png"><figcaption>Figura 2 · FTP: envio de arquivo pelo console via vsftpd (T-BASE).</figcaption></figure>
+| Requisito do enunciado | Como foi implementado |
+|---|---|
+| Login, sessão, saída e perfis ADMIN, OPERADOR e LEITOR | Autenticação do Django; grupos ADMIN/OPERADOR/LEITOR; permissão conferida no **backend** a cada rota (o leitor recebe 403 mesmo chamando a rota direto) |
+| Mockup avançado | Telas de login, visão geral, FTP, e-mail, SSH e logs, com os recursos da Parte 2 marcados como previstos |
+| HTTP | Estado do Apache, teste HTTP com código, duração em ms e horário, e acesso ao site e aos arquivos publicados |
+| FTP | Envio pelo formulário e transferência ao vsftpd com `ftplib` em `192.168.100.10`, listagem, download e comparação SHA-256 entre o enviado e o recuperado |
+| E-mail | Envio por SMTP (`smtplib`), leitura por IMAP (`imaplib`), cópia gravada em **Enviados**, com falha de envio separada de falha ao salvar a cópia |
+| SSH | Identificação do usuário e do servidor; troca **reversível** do hostname estático (valor original `servidor-n2-teste`), com campo validado e botão de restaurar |
+| Acompanhamento | CPU, memória, disco e uptime do Debian (`psutil`), gráfico com amostras reais, **polling de 5 s**, horário da última coleta e aviso de dado desatualizado; falha de consulta aparece como **desconhecido** |
+| Logs técnicos | Seleção do serviço e quantidade limitada de linhas, lidos no servidor |
+| Segredos | `SECRET_KEY` e senhas de teste fora do código, em `.env` (modelo `.env.example` sem segredos) |
 
-<figure><img src="../../evidencias/email/T-BASE-email-1-envio-aluno-para-suporte.png"><figcaption>Figura 3 · E-mail: envio SMTP pelo console via Postfix/Dovecot (T-BASE).</figcaption></figure>
-
-Esses serviços foram **preservados** em todas as sprints seguintes (mesmo IP e mesmas portas). A partir da Sprint 1, iniciar, parar e reiniciar passou a ser feito também pelo painel, por meio do agente.
-
-## 5. Etapa 2 · Console web Django (N2 Parte 1)
-
-**Objetivo:** painel com login, perfis (ADMIN, OPERADOR, LEITOR), visão geral com métricas e abas FTP, E-mail e SSH.
-
-Passo a passo (Debian, usuário `aleks`):
+### 5.2 Passo a passo de inicialização (Debian, usuário `aleks`)
 
 ```bash
 sudo apt install -y python3-venv git
@@ -193,26 +281,43 @@ cp .env.example .env && chmod 600 .env && nano .env
 #   DJANGO_SECRET_KEY=<python3 -c "import secrets; print(secrets.token_urlsafe(50))">
 #   DJANGO_DEBUG=False
 #   DJANGO_ALLOWED_HOSTS=192.168.100.10,console.empresa.test
-#   AGENT_URL=http://127.0.0.1:9001  ·  AGENT_TOKEN_PATH=/opt/console-agent/token.key
-#   FTP_HOST / FTP_USER / FTP_PASSWORD / MAIL_HOST (contas de teste)
+#   FTP_HOST=192.168.100.10 · FTP_USER=ftpuser · FTP_PASSWORD=<senha de teste> · MAIL_HOST=192.168.100.10
 python manage.py migrate
 python manage.py createsuperuser
 python manage.py shell -c "from django.contrib.auth.models import Group; [Group.objects.get_or_create(name=n) for n in ('ADMIN','OPERADOR','LEITOR')]"
 python manage.py check
 ```
 
-**Iniciar o console** (forma usada até a Sprint 2.5):
+**Iniciar o console** (forma usada na Parte 1, até a Sprint 2.5):
 
 ```bash
 cd ~/console-n2 && source venv/bin/activate
 python manage.py runserver 0.0.0.0:8080
 ```
 
-**Conferência:** `sudo ss -lntp | grep 8080` deve mostrar `0.0.0.0:8080`; no Ubuntu, `http://192.168.100.10:8080/login/` responde 200. Se o Ubuntu recusar a porta, o `runserver` parou ou ficou ouvindo só em `127.0.0.1` (problema resolvido de vez na Sprint 2.5).
+**Conferência:** `sudo ss -lntp | grep 8080` deve mostrar `0.0.0.0:8080`; no Ubuntu, `http://192.168.100.10:8080/login/` responde 200. Se o Ubuntu recusar a porta, o `runserver` parou ou ficou ouvindo só em `127.0.0.1` (problema resolvido de vez na Sprint 2.5, com o gunicorn como serviço).
 
-## 6. Etapa 3 · Agente local `console-agent` (Sprint 1)
+### 5.3 Verificações de aceitação da Parte 1
 
-**Objetivo:** separar o Django (sem root) de quem executa ações privilegiadas. O agente escuta só em `127.0.0.1:9001`, exige o cabeçalho `X-Agent-Token`, trabalha com listas permitidas de serviços e confirma o resultado (`systemctl is-active`, `sshd -t`, `postfix check`, `doveconf -n`) antes de responder sucesso. Decisão registrada no **ADR-001**.
+| # | Verificação (enunciado 8.2) | Como foi mostrada |
+|---|---|---|
+| 1 | Entrar, consultar o servidor e ver as métricas reais atualizando | Visão geral com cartões e gráfico em polling de 5 s |
+| 2 | Comparar o teste HTTP do console com o cliente | Teste HTTP do console × `curl -w '%{time_total}'` no Ubuntu |
+| 3 | Enviar arquivo, listar, baixar e achar na publicação HTTP | Aba Arquivos FTP + link `http://site.empresa.test/arquivos/…` + hash igual |
+| 4 | Enviar, ler, responder e ver Enviados após nova sessão | Aba E-mail com `aluno` e `suporte` |
+| 5 | Alterar e restaurar o nome do Debian | Aba SSH: troca e botão Restaurar (`servidor-n2-teste`) |
+| 6 | Consultar logs e tratar erro sem expor credenciais | Aba Logs; erros mostrados sem senha |
+| 7 | Leitor não executa escrita nem pela rota direta | Resposta 403 do backend |
+
+<figure><img src="../../evidencias/sprint2/T-BASE-ftp-upload.png"><figcaption>Figura 1 · Aba Arquivos FTP do console: envio via vsftpd, listagem e link na publicação HTTP.</figcaption></figure>
+
+<figure><img src="../../evidencias/email/T-BASE-email-1-envio-aluno-para-suporte.png"><figcaption>Figura 2 · Aba E-mail: envio SMTP de aluno para suporte, com leitura IMAP e cópia em Enviados.</figcaption></figure>
+
+## 6. Etapa 3 · N2 Parte 2: agente local, auditoria e operação dos serviços (Sprint 1)
+
+**Objetivo:** a N2 Parte 2 evolui o mesmo console com **auditoria persistente** (modelos `AuditoriaEvento` e `TarefaOperacao`: usuário, ação, recurso, resultado, instante e correlação), **administração ampliada** (iniciar, parar e reiniciar os serviços e alterar uma configuração básica validada de vsftpd, Postfix, Dovecot e OpenSSH, com cópia e restauração) e permissões por perfil aplicadas no backend e de novo no executor. Os novos serviços desta parte foram o DNS e o DHCP (Etapas 4 a 6).
+
+Para isso, o Django (sem root) foi separado de quem executa ações privilegiadas. O agente escuta só em `127.0.0.1:9001`, exige o cabeçalho `X-Agent-Token`, trabalha com listas permitidas de serviços e confirma o resultado (`systemctl is-active`, `sshd -t`, `postfix check`, `doveconf -n`) antes de responder sucesso. Decisão registrada no **ADR-001**.
 
 Passo a passo (Debian, `root`):
 
@@ -254,7 +359,9 @@ journalctl -u console-agent -n 50 --no-pager
 ```
 
 
-<figure><img src="../../evidencias/sprint2/debian-corrigir2.png"><figcaption>Figura 4 · Debian: agente ativo respondendo às rotas /service, /config, /dns e /dhcp; Kea validado e ativo em 192.168.100.10:67.</figcaption></figure>
+<figure><img src="../../evidencias/sprint2/debian-corrigir2.png"><figcaption>Figura 3 · Debian: agente ativo respondendo às rotas /service, /config, /dns e /dhcp; Kea validado e ativo em 192.168.100.10:67.</figcaption></figure>
+
+<figure><img src="../../evidencias/sprint2/T-BASE-servicos-apache-parado-pelo-painel.png"><figcaption>Figura 4 · Serviços da N1 controlados pelo painel por meio do agente (estado, iniciar, parar, reiniciar).</figcaption></figure>
 
 O agente não depende do SSH: é o caminho de recuperação quando o SSH é parado pelo painel.
 
