@@ -26,7 +26,7 @@
 1. Como ler este documento
 2. Linha do tempo do semestre
 3. Etapa 0 · Ambiente base: hospedeiro, VMs e rede
-4. Etapa 1 · N1: montagem do laboratório e dos serviços
+4. Etapa 1 · N1: laboratório de infraestrutura e serviços (Partes 1 e 2)
 5. Etapa 2 · N2 Parte 1: console web integrado
 6. Etapa 3 · N2 Parte 2: agente local, auditoria e operação dos serviços (Sprint 1)
 7. Etapa 4 · DNS com BIND 9 (Sprint 2, incremento 1)
@@ -58,7 +58,8 @@ Convenções: valores entre `< >` dependem do ambiente; `sudo` indica execução
 
 | Fase | O que foi iniciado | Serviços / processos novos |
 |---|---|---|
-| N1 | Laboratório VirtualBox (Debian + Ubuntu, rede interna) e serviços da empresa fictícia, demonstrados em aula | `apache2` :80, `vsftpd` :21, `postfix` :25, `dovecot` :143, `ssh` :22 |
+| N1 Parte 1 | Laboratório VirtualBox (Debian multihomed + Ubuntu, rede `lab`), IP, ARP, Apache, vsftpd, Samba, diagnóstico e experimentos de falha | `apache2` :80, `vsftpd` :21, `smbd` :445 |
+| N1 Parte 2 | Serviços da empresa: site e portal de arquivos, correio e acesso remoto | `postfix` :25, `dovecot` :143, `ssh` :22 |
 | N2 Parte 1 | Console web em Django com login, perfis, mockup, métricas, FTP, e-mail, SSH e logs, demonstrado em aula | `runserver` :8080 |
 | N2 Parte 2 · Sprint 1 | Agente local privilegiado, ciclo de vida dos serviços, configuração validada, auditoria e tarefas | `console-agent` 127.0.0.1:9001 |
 | Sprint 2 | Incremento 1 (DNS) e incremento 2 (DHCP); Ubuntu migrado para DHCP e DNS interno | `named` :53, `kea-dhcp4-server` :67 |
@@ -70,7 +71,7 @@ Convenções: valores entre `< >` dependem do ambiente; `sudo` indica execução
 ```text
    Início do semestre                                                    Parte final
    ───────────────────────────────────────────────────────────────────────────────────►
-   N1 ──► N2 P1 ──► Sprint 1 ──► Sprint 2 ──► Sprint 2.5 ──► Sprint 3 ──► Sprint 4 ──► Entrega
+   N1 P1 ──► N1 P2 ──► N2 P1 ──► Sprint 1 ──► Sprint 2 ──► Sprint 2.5 ──► Sprint 3 ──► Sprint 4 ──► Entrega
    base     Django     agente      DNS+DHCP     HTTPS          laboratório   HAProxy       docs+tag
 ```
 
@@ -146,41 +147,137 @@ ip -br addr show enp0s8            # 192.168.100.10/24
  NAT do VirtualBox — Internet só para apt (nenhum serviço escuta nela)
 ```
 
-## 4. Etapa 1 · N1: montagem do laboratório e dos serviços (início do semestre)
+## 4. Etapa 1 · N1: laboratório de infraestrutura e serviços (início do semestre)
 
-**Objetivo:** montar o laboratório de servidores da empresa fictícia `empresa.test`. Tudo o que vem depois foi construído sobre esta base, que foi **preservada** até o fim do semestre (mesmas VMs, mesma rede, mesmos IPs, nomes e portas).
+**Objetivo:** construir e entender o laboratório de servidores da empresa fictícia `empresa.test`. Tudo o que vem depois foi construído sobre esta base, que foi **preservada** até o fim do semestre: mesmas VMs, mesma rede, mesmos IPs, nomes e portas.
 
-> **Como esta etapa foi avaliada:** na N1, o professor não pediu prints nem relatório. Cada serviço foi configurado seguindo o roteiro da disciplina e **demonstrado ao vivo** em aula. Por isso esta seção registra o que foi montado e os comandos de conferência que comprovam o estado do ambiente. São os mesmos comandos que o enunciado da N2 lista como referência da N1 (seção 7).
+> **Como esta etapa foi avaliada:** na N1, o professor não pediu prints nem relatório. Cada passo foi executado seguindo o documento de laboratório da disciplina e **demonstrado ao vivo** em aula. Por isso esta seção registra o que foi feito, com os comandos do roteiro, e os comandos de conferência que comprovam o estado do ambiente.
 
-### 4.1 O que foi montado
+### 4.1 N1 Parte 1 · Laboratório de infraestrutura de redes virtualizadas
 
-| Item | Configuração da N1 |
-|---|---|
-| Plataforma | VirtualBox com VM **Debian 13** (servidor) e VM **Ubuntu** (cliente) |
-| Rede | Rede interna `lab`; Debian `192.168.100.10/24` estático; Ubuntu `192.168.100.20/24` estático; Debian com uma segunda placa em NAT só para atualizações |
-| Nomes | `site.empresa.test` e `mail.empresa.test` → 192.168.100.10 (na N1, resolvidos pelo `/etc/hosts` do Ubuntu; na Sprint 2 passaram para o DNS próprio) |
-| Site (HTTP) | **Apache** publicando o site da empresa e o diretório `/srv/portal/arquivos` em `http://site.empresa.test/arquivos/` |
-| Arquivos (FTP) | **vsftpd** escutando em `192.168.100.10:21`, conta `ftpuser` restrita ao diretório de arquivos; o Apache só **lê** esse diretório, sem permissão de escrita |
-| Correio | **Postfix** (SMTP :25) e **Dovecot** (IMAP :143) com caixas **Maildir**, contas `aluno@empresa.test` e `suporte@empresa.test` |
-| Acesso remoto | **OpenSSH** com autenticação por chave (`~/.ssh/id_ed25519_redes_n1` no Ubuntu, usuário `administrador`) e `AllowUsers` limitando as contas que entram |
+**a) Rede no VirtualBox (VMs desligadas)**
 
-### 4.2 Passo a passo de inicialização (Debian, `root`)
+| VM | Adaptador 1 | Adaptador 2 |
+|---|---|---|
+| Debian 13 (servidor *multihomed*) | NAT (`enp0s3`, IP dinâmico, acesso externo e `apt`) | Rede Interna `lab` (`enp0s8`), cabo conectado |
+| Ubuntu (cliente) | Rede Interna `lab` (`enp0s3`), cabo conectado | — |
 
-1. Instalar os pacotes dos cinco serviços:
+Plano de endereçamento: rede `192.168.100.0/24` (máscara 255.255.255.0, broadcast 192.168.100.255). Debian `192.168.100.10`, Ubuntu `192.168.100.20`, sem roteador entre eles (mesmo segmento de camada 2).
+
+**b) Endereçamento IP e rotas**
 
 ```bash
-sudo apt update
-sudo apt install -y apache2 vsftpd postfix dovecot-imapd openssh-server
+# Debian: inspecionar e configurar a interface experimental
+ip link; ip -br link; ip -br addr
+sudo ip link set enp0s8 up
+sudo ip addr add 192.168.100.10/24 dev enp0s8
+ip addr show enp0s8; ip route        # rota conectada 192.168.100.0/24 dev enp0s8 proto kernel
+# Debian: interface NAT e rota default
+sudo dhclient enp0s3
+ip addr show enp0s3; ip route        # default via 10.0.2.2 dev enp0s3
+ping -c 3 8.8.8.8; ping -c 3 deb.debian.org; cat /etc/resolv.conf; resolvectl status
+
+# Ubuntu: cliente na rede interna (sem gateway)
+sudo ip link set enp0s3 up
+sudo ip addr add 192.168.100.20/24 dev enp0s3
+ip addr show enp0s3; ip route
 ```
 
-2. Configurar cada serviço conforme o roteiro da N1: site e `/srv/portal/arquivos` no Apache, usuário `ftpuser` e diretório no vsftpd (`listen_address=192.168.100.10`), domínio `empresa.test` e Maildir no Postfix/Dovecot, chave pública e `AllowUsers` no `sshd_config`.
-3. Habilitar e iniciar os serviços para que subam junto com o Debian:
+O endereço `192.168.100.10/24` do Debian foi depois gravado de forma permanente (`/etc/network/interfaces`, Etapa 0), e o do Ubuntu foi fixado no netplan até a Sprint 2, quando passou para DHCP com reserva.
+
+**c) ARP, vizinhança e ICMP**
 
 ```bash
+ip neigh                                   # Ubuntu, antes
+ping -c 1 192.168.100.10
+ip neigh                                   # 192.168.100.10 dev enp0s3 lladdr … REACHABLE
+sudo tcpdump -ni enp0s8 arp                # Debian: ARP Request/Reply e ICMP Echo
+sudo ip neigh flush dev enp0s3             # Ubuntu: força nova resolução
+```
+
+**d) Servidor HTTP com Apache**
+
+```bash
+sudo apt update && sudo apt install -y apache2
+systemctl status apache2
+ss -lntp | grep ':80'                      # 0.0.0.0:80
+sudo nano /var/www/html/index.html         # página "Infraestrutura cliente-servidor operacional"
+curl -v http://localhost/                  # Debian
+curl -v http://192.168.100.10/             # Ubuntu
+sudo tcpdump -ni enp0s8 tcp port 80        # SYN, SYN-ACK, ACK
+nc -vz 192.168.100.10 80                   # Ubuntu: teste da camada de transporte
+```
+
+**e) Serviço FTP com vsftpd**
+
+```bash
+sudo apt install -y vsftpd
+sudo systemctl enable --now vsftpd
+ss -lntp | grep ':21'
+sudo adduser ftpuser
+sudo mkdir -p /srv/ftp/ftpuser
+sudo chown ftpuser:ftpuser /srv/ftp/ftpuser && sudo chmod 750 /srv/ftp/ftpuser
+sudo nano /etc/vsftpd.conf
+#   listen=YES  listen_ipv6=NO  anonymous_enable=NO  local_enable=YES  write_enable=YES
+#   chroot_local_user=YES  allow_writeable_chroot=YES  local_root=/srv/ftp/$USER  xferlog_enable=YES
+sudo systemctl restart vsftpd
+# Ubuntu: ftp 192.168.100.10 → put arquivo.txt · ls · get arquivo.txt arquivo_baixado.txt · quit
+```
+
+**f) Compartilhamento SMB com Samba**
+
+```bash
+sudo apt install -y samba
+sudo systemctl enable --now smbd nmbd
+ss -lntp | egrep ':(139|445)\b'
+sudo mkdir -p /srv/samba/compartilhado
+sudo groupadd sambagrp || true
+sudo chgrp -R sambagrp /srv/samba/compartilhado && sudo chmod 2775 /srv/samba/compartilhado
+sudo adduser smbuser && sudo usermod -aG sambagrp smbuser
+sudo smbpasswd -a smbuser && sudo smbpasswd -e smbuser
+sudo nano /etc/samba/smb.conf
+#   [compartilhado]  path = /srv/samba/compartilhado  browseable = yes  read only = no
+#   valid users = smbuser  force group = sambagrp  create mask = 0664  directory mask = 2775
+testparm
+sudo systemctl restart smbd nmbd
+# Ubuntu:
+sudo apt install -y smbclient cifs-utils
+smbclient -L 192.168.100.10 -U smbuser
+mkdir -p ~/mnt/compartilhado
+sudo mount -t cifs //192.168.100.10/compartilhado ~/mnt/compartilhado -o username=smbuser
+echo "teste samba" > ~/mnt/compartilhado/teste.txt; ls -l ~/mnt/compartilhado
+sudo umount ~/mnt/compartilhado
+```
+
+O Samba fez parte só do laboratório da N1; o console da N2 trabalha com os cinco serviços listados no enunciado da N2 (Apache, vsftpd, Postfix, Dovecot e OpenSSH).
+
+**g) Observabilidade, diagnóstico em camadas e experimentos de falha**
+
+- Fontes de evidência usadas: `ps aux`, `systemctl status`, `ss -lntp`, `journalctl -u <serviço>`, `ip -s link`, `ip route`, `ip neigh` e `tcpdump -ni enp0s8`.
+- Diagnóstico em 12 perguntas, da VM ligada até a permissão do arquivo, separando L2, L3, L4 e L7.
+- Experimentos obrigatórios: **A** rede interna trocada de `lab` para `lab2` (falha de camada 2); **B** máscara incorreta; **C** `systemctl stop apache2` comparando ping, curl e captura em `laboratorio.pcap`; **D** permissão Unix removida no diretório do FTP/Samba; **E** falha de resolução de nomes.
+- Capturas analisadas: ARP + ICMP, HTTP e FTP/SMB (MAC, IP, portas, handshake, requisição/resposta e encerramento).
+
+### 4.2 N1 Parte 2 · Serviços da empresa
+
+Sobre a mesma rede, o servidor passou a oferecer os serviços da empresa que a N2 reaproveitou:
+
+| Item | Configuração final da N1 |
+|---|---|
+| Nomes | `site.empresa.test` e `mail.empresa.test` → 192.168.100.10 (no `/etc/hosts` do Ubuntu; na Sprint 2 passaram para o DNS próprio) |
+| Site (HTTP) | **Apache** com o site da empresa e o diretório `/srv/portal/arquivos` publicado em `http://site.empresa.test/arquivos/`; o `www-data` só **lê** esse diretório |
+| Arquivos (FTP) | **vsftpd** escutando em `192.168.100.10:21`, conta `ftpuser` gravando em `/srv/portal/arquivos` |
+| Correio | **Postfix** (SMTP :25) e **Dovecot** (IMAP :143) com caixas **Maildir**, contas `aluno@empresa.test` e `suporte@empresa.test` |
+| Acesso remoto | **OpenSSH** com chave (`~/.ssh/id_ed25519_redes_n1` no Ubuntu, usuário `administrador`) e `AllowUsers` limitando quem entra |
+
+Inicialização (Debian, `root`):
+
+```bash
+sudo apt install -y postfix dovecot-imapd openssh-server
 sudo systemctl enable --now apache2 vsftpd postfix dovecot ssh
 ```
 
-### 4.3 Conferência (comandos de referência)
+### 4.3 Conferência da N1 (comandos de referência)
 
 **Serviços e portas (Debian):**
 
@@ -196,7 +293,6 @@ done
 **Nomes e site (Ubuntu):**
 
 ```bash
-ip -br addr
 getent hosts site.empresa.test mail.empresa.test
 curl --fail --max-time 5 http://site.empresa.test/
 ```
@@ -205,7 +301,6 @@ curl --fail --max-time 5 http://site.empresa.test/
 
 ```bash
 curl --user ftpuser --ftp-pasv --max-time 30 -T relatorio.pdf ftp://192.168.100.10/arquivos/relatorio.pdf
-curl --user ftpuser --ftp-pasv ftp://192.168.100.10/arquivos/
 curl --user ftpuser --ftp-pasv -o copia-ftp.pdf ftp://192.168.100.10/arquivos/relatorio.pdf
 curl --fail -o copia-http.pdf http://site.empresa.test/arquivos/relatorio.pdf
 sha256sum relatorio.pdf copia-ftp.pdf copia-http.pdf
@@ -218,25 +313,18 @@ sudo -u www-data test -r /srv/portal/arquivos/relatorio.pdf; echo $?
 sudo -u www-data test -w /srv/portal/arquivos; echo $?
 ```
 
-**Correio (Debian):** confirma a entrega na caixa do destinatário e a cópia em Enviados do remetente.
+**Correio (Debian):** entrega na caixa do destinatário e cópia em Enviados do remetente.
 
 ```bash
 sudo doveadm mailbox list -u aluno
 sudo doveadm search -u suporte mailbox INBOX HEADER Subject "Teste N2"
 sudo doveadm search -u aluno mailbox Sent HEADER Subject "Teste N2"
-sudo postqueue -p
 ```
 
-**SSH (Ubuntu → Debian):**
+**SSH e logs:**
 
 ```bash
-ssh -i ~/.ssh/id_ed25519_redes_n1 administrador@192.168.100.10
-whoami; hostnamectl --static
-```
-
-**Logs técnicos (Debian):**
-
-```bash
+ssh -i ~/.ssh/id_ed25519_redes_n1 administrador@192.168.100.10      # Ubuntu
 sudo journalctl -u ssh -u vsftpd -u dovecot --since "10 minutes ago" -n 100 --no-pager
 sudo tail -n 30 /var/log/apache2/access.log
 ```
