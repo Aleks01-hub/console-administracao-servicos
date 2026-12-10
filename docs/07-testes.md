@@ -4,14 +4,14 @@
 
 | Nível | Objetivo | Ferramenta | Situação |
 |---|---|---|---|
-| Unitário / automatizado | Validação (DNS, DHCP, faixas de configuração) e autorização (401/403) | `python manage.py test console`; testes do `redes.py` com BIND real fora das VMs | Validações do `redes.py` exercitadas com BIND 9 real antes da implantação; suíte Django `python manage.py test console.tests`: 7 testes OK em 2026-12-06 (idempotência do `tarefa_id` e envio de e-mail, com mocks do agente, SMTP e IMAP) |
+| Unitário / automatizado | Validação (DNS, DHCP, faixas de configuração) e autorização (401/403) | `python manage.py test console`; testes do `redes.py` com BIND real fora das VMs | Validações do `redes.py` exercitadas com BIND 9 real antes da implantação; suíte Django `python manage.py test console`: 24 testes OK em 2026-12-10 (idempotência, e-mail, usuários, estados de serviço, bloqueio do Apache, FTP, auditoria só-inserção e matriz do agente; com mocks do agente, FTP, SMTP e IMAP) |
 | Integração | Console → agente → serviço real | Navegador no Ubuntu + `curl` no Debian | Executado (Sprint 2) |
 | Ponta a ponta | Ação no painel com efeito observado no cliente | Ubuntu: `dig`, `getent`, `curl`, `networkctl`, `resolvectl` | Executado (Sprint 2) |
 | Regressão | Base da N1 preservada | T-BASE | Executado (HTTP, FTP, SSH, ciclo de vida, e-mail; ver §3) |
 
-**Ambiente de todos os testes desta versão:** VirtualBox 7.2.x no host Windows; Debian 13 `servidor-n2-teste` 192.168.100.10 (`enp0s8`); Ubuntu 26.04 `virtual-ubuntu` 192.168.100.20 (`enp0s3`, MAC 08:00:27:2a:65:0c); console em `http://192.168.100.10:8080`. Horários das evidências em UTC (terminal) e em horário local UTC−3 (tela de auditoria).
+**Ambiente de todos os testes desta versão:** VirtualBox 7.2.x no host Windows; Debian 13 `servidor-n2-teste` 192.168.100.10 (`enp0s8`); Ubuntu 26.04 `virtual-ubuntu` 192.168.100.20 (`enp0s3`, MAC 08:00:27:2a:65:0c); console em `https://console.empresa.test` (HTTPS desde a Sprint 2.5; os testes de 2026-12-04 da Sprint 2 ainda usaram `http://192.168.100.10:8080`, que foi desativado). Horários das evidências em UTC (terminal) e em horário local UTC−3 (tela de auditoria).
 
-**Versão:** os rótulos `sprint-X` dizem em que sprint o teste passou; o histórico Git começa em `f8071c9` (2026-12-05) e a versão avaliada é a tag `entrega-final-n2`.
+**Versão:** os rótulos `sprint-X` dizem em que sprint o teste passou; o histórico de desenvolvimento até 2026-12-08 ficou no repositório local e entrou no GitHub consolidado no commit `360f135` ("importar baseline"); a partir daí cada mudança tem commit próprio. A versão avaliada é a tag `entrega-final-n2`.
 
 ## 2. Resumo
 
@@ -19,14 +19,17 @@
 |---|---|---|---|---|
 | T-BASE | RF-SVC-01/02, RF-FTP-01, RF-MAIL-01, RF-SSH-01 | Passou (FTP, SSH, ciclo de vida, e-mail) | 2026-12-04; e-mail 2026-12-06 18:09–18:15 | `evidencias/sprint2/debian-corrigir2.png`, `evidencias/email/T-BASE-email-*.png` (3) |
 | T-DNS-01 | RF-DNS-01, 05, 06, RF-AUD-01 | **Passou** | 2026-12-04 02:19 | `T-DNS-01-console-intranet.png`, `T-DNS-01-ubuntu-dig.png`, `T-SEG-auditoria-2.png` |
-| T-DNS-04 | RF-TAR-01 | **Passou** após a correção `2c4b07e` (antes, o envio simultâneo dava erro de banco) | 2026-12-06 15:38 (defeito) e 21:26 (reteste) | `T-DNS-04-idempotencia-mesmo-tarefa_id.png`, `T-DNS-04-reteste-apos-correcao.png`, `.log`, `console/tests.py` |
+| T-DNS-04 | RF-TAR-01 | **Passou** após a correção de 2026-12-06 (antes, o envio simultâneo dava erro de banco) | 2026-12-06 15:38 (defeito) e 21:26 (reteste) | `T-DNS-04-idempotencia-mesmo-tarefa_id.png`, `T-DNS-04-reteste-apos-correcao.png`, `.log`, `console/tests.py` |
 | T-DNS-02 | RF-DNS-02, 03, 04 | **Passou** | 2026-12-04 02:36–02:37 | `T-DNS-02-site-restaurado.png`, `T-DNS-02-ubuntu-dig.png`, `T-DNS-03-registro-duplicado.png` |
 | Aceitação 8.1 | RF-DNS-06, consultas do PDF | **Passou** | 2026-12-04 01:57 | `T-DNS-ubuntu-consultas.png` |
 | T-DHCP-01 | RF-DHCP-01, 02, 06 | **Passou** | 2026-12-04 01:51; tela de concessões 2026-12-06 15:31 | `T-DHCP-01-tcpdump-debian.png`, `ubuntu-migracao-dhcp.png`, `T-DHCP-01-concessao-ubuntu-console.png` |
 | T-DHCP-02 | RF-DHCP-03, 04, 07 | **Passou** | 2026-12-04 02:44 | `T-DHCP-02-renovacao.png`, `T-SEG-auditoria-2.png`, `T-DHCP-02-recusa-*.png` (3), `T-DHCP-02-reserva-removida-aviso.png` |
 | T-SEG | RF-AUT-02, RF-AUD-02 | **Passou** | 2026-12-04 02:11–02:24 | `T-SEG-auditoria-1.png` |
 | T-AUD | RF-AUD-01 | **Passou** (trilha preservada após logout/login do admin) | 2026-12-04 02:24 | `T-SEG-auditoria-1.png`, `T-SEG-auditoria-2.png` |
-| T-VDI-01..04 | RF-VDI-* | Passou (21/21 verificações automáticas + sessão RDP real) | 2026-12-04 | `evidencias/sprint3/e2e.log`, `evidencias/sprint3/T-VDI-02-rdp-lab-admin-1.png` |
+| T-VDI-01 | RF-VDI-01, 03, 04, 08 | Passou em parte (RDP pelo Debian; **refazer pelo Ubuntu e criar um P2**) | 2026-12-04 | `evidencias/sprint3/e2e.log`, `evidencias/sprint3/T-VDI-01-rdp-lab-admin-1.png` |
+| T-VDI-02 | RF-VDI-02, 06 | **Passou** | 2026-12-04 | `evidencias/sprint3/e2e.log` |
+| T-VDI-03 | RF-VDI-06 | **Pendente** (interromper o agente e retomar) | — | — |
+| T-VDI-04 | RF-VDI-05, 07 | Passou em parte (falta `VBoxManage list vms` antes/depois da exclusão) | 2026-12-04 | `evidencias/sprint3/e2e.log` |
 | T-EXT-01/02 | RF-EXT-* | **Passou** (experimento e falha controlada com reteste) | T-EXT-01 2026-12-04; T-EXT-02 2026-12-06 15:20–15:28 | `sprint4/evidencias/`, `evidencias/sprint4/T-EXT-02/` (16) |
 | T-DEP | RNF-REP-01 | **Passou** para a aplicação; serviços do Debian não reinstalados do zero | 2026-12-07 | [08 §5](08-implantacao-e-operacao.md) |
 
@@ -50,14 +53,14 @@
 
 ### Aceitação 8.1 · Consultas do enunciado (seção 12.1)
 - **Obtido no Ubuntu (01:57 UTC):** `networkctl` mostra `192.168.100.20 (DHCPv4 via 192.168.100.10)` e DNS `192.168.100.10`; A `site` → 192.168.100.10; MX `10 mail.empresa.test.`; consulta por TCP → 192.168.100.10; SOA serial 2026120300; nome inexistente → NXDOMAIN; `getent hosts site.empresa.test` → 192.168.100.10; `curl http://site.empresa.test/` → **200**.
-- **Resultado:** Passou. Pendente: consulta a partir da NAT para provar que não é resolvedor aberto (P-07).
+- **Resultado:** Passou. Resolvedor não aberto: consulta pelo IP da NAT (10.0.2.15) → `connection refused`, e `ss` mostra o `named` só em 127.0.0.1 e 192.168.100.10 (`evidencias/sprint2/T-SEG-terminal-https-401-dns-versoes.log`).
 
 ### T-DNS-04 · Mesmo `tarefa_id` enviado mais de uma vez
 - **Requisitos:** RF-TAR-01.
 - **Passos:** `tests/teste_dns_idempotencia.py` no Debian (`manage.py shell`, `force_login` do `admin`, sem senha): dois POST simultâneos de `idempotencia A 192.168.100.51` com o mesmo `tarefa_id`, um reenvio depois de concluída, contagem de tarefas e registros, limpeza pelo próprio console.
 - **Esperado:** a operação aplicada uma única vez; os envios repetidos respondem `repetida=true`, sem erro.
 - **Obtido (2026-12-06 15:38 UTC, `T-DNS-04-idempotencia-mesmo-tarefa_id.png`):** reenvio → HTTP 200 `repetida=True estado=CONCLUIDA` "Serial publicado: 2026120601"; 1 tarefa com esse `tarefa_id`; 1 registro `idempotencia` na zona; limpeza → serial 2026120602, 0 registros. **Falha encontrada:** os dois envios simultâneos voltaram com `IntegrityError: UNIQUE constraint failed: console_tarefaoperacao.id`. Um deles foi aplicado (por isso há 1 tarefa e 1 registro); o outro passou pela checagem prévia e estourou na gravação, e o `Client` de teste do Django repassou essa exceção às duas threads.
-- **Correção (commit `2c4b07e`):** `models.criar_tarefa_idempotente` grava a tarefa num savepoint e trata a violação de unicidade como `repetida` com o estado da tarefa existente, sem chamar o agente; vale para DNS, DHCP e balanceamento. `console/tests.py` simula a corrida e o reenvio (OK). O roteiro agora usa `raise_request_exception=False` para cada thread mostrar o próprio status. 
+- **Correção (2026-12-06, hoje em `console/models.py`):** `models.criar_tarefa_idempotente` grava a tarefa num savepoint e trata a violação de unicidade como `repetida` com o estado da tarefa existente, sem chamar o agente; vale para DNS, DHCP e balanceamento. `console/tests.py` simula a corrida e o reenvio (OK). O roteiro agora usa `raise_request_exception=False` para cada thread mostrar o próprio status. 
 - **Reteste após implantar (2026-12-06 21:26 UTC, `T-DNS-04-reteste-apos-correcao.png` e `.log`):** envio 1 → HTTP 200 `repetida=True estado=EM_EXECUCAO` "Operação já em execução com este tarefa_id."; envio 2 → HTTP 200 `CONCLUIDA` "Serial publicado: 2026120603"; reenvio → HTTP 200 `repetida=True CONCLUIDA`; 1 tarefa, 1 registro; limpeza → serial 2026120604, 0 registros. Nenhum erro.
 - **Resultado:** Passou.
 
@@ -93,33 +96,39 @@
 |---|---|---|---|
 | HTTP | `curl -I http://site.empresa.test/` | 200 | 200 (ver Aceitação 8.1) |
 | FTP | Upload pelo painel, download, `sha256sum` | hashes iguais | Passou em 2026-12-04: "Upload concluído: teste.txt" em /srv/portal/arquivos; baixado pelo painel; `sha256sum` de `~/teste.txt` e `~/Downloads/teste.txt` = `b553c4c8…8b1ce5da` nos dois (`T-BASE-ftp-upload.png`, `T-BASE-ftp-sha256.png`) |
-| SMTP/IMAP/Enviados | Enviar pelo painel, ler na caixa destino, conferir Enviados após nova sessão | três evidências distintas | Passou em 2026-12-06 com as caixas `aluno` e `suporte` (o servidor de e-mail não tem caixas `admin` nem `operador`; esses nomes são perfis do painel): `aluno@empresa.test` → `suporte@empresa.test`, assunto "Teste N2 Console", tela "E-mail enviado com sucesso!" (`T-BASE-email-1-envio-aluno-para-suporte.png`); INBOX do `suporte` com a mensagem de `aluno` (`T-BASE-email-2-caixa-entrada-suporte.png`); Enviados do `aluno` com 1 mensagem para `suporte` (`T-BASE-email-3-enviados-aluno.png`). **Falha encontrada:** a INBOX do suporte tem 3 mensagens de `aluno` e Enviados só 1, o que bate com o defeito: com senha errada o console mostrava sucesso, o SMTP entregava e a cópia em Enviados falhava em silêncio. Corrigido no commit `5b7c65a`: o remetente é autenticado no IMAP antes do envio, senha errada → 401 "Nada foi enviado" e falha ao gravar em Enviados gera aviso. **Reteste após implantar (2026-12-06 21:29 UTC, `tests/teste_email_console.py`, `T-BASE-email-4-reteste-senha-errada-401.png` e `T-BASE-email-4-reteste.log`):** senha errada → HTTP 401 "Usuário ou senha do remetente incorretos. Nada foi enviado.", Enviados do aluno continuou com 1. Nesse boot o Postfix não subiu ("Erro SMTP: [Errno 111] Connection refused"). **Reteste completo após reiniciar o Debian (2026-12-08 10:54 UTC, `T-BASE-email-5-reteste-senha-certa.png` e `.log`):** senha errada → HTTP 401 e Enviados continuou com 1; senha certa → HTTP 200 "E-mail enviado com sucesso e gravado em Enviados.", sem aviso, Enviados do aluno passou para 2 com o assunto "Reteste N2 Console c53a83". Passou |
+| SMTP/IMAP/Enviados | Enviar pelo painel, ler na caixa destino, conferir Enviados após nova sessão | três evidências distintas | Passou em 2026-12-06 com as caixas `aluno` e `suporte` (o servidor de e-mail não tem caixas `admin` nem `operador`; esses nomes são perfis do painel): `aluno@empresa.test` → `suporte@empresa.test`, assunto "Teste N2 Console", tela "E-mail enviado com sucesso!" (`T-BASE-email-1-envio-aluno-para-suporte.png`); INBOX do `suporte` com a mensagem de `aluno` (`T-BASE-email-2-caixa-entrada-suporte.png`); Enviados do `aluno` com 1 mensagem para `suporte` (`T-BASE-email-3-enviados-aluno.png`). **Falha encontrada:** a INBOX do suporte tem 3 mensagens de `aluno` e Enviados só 1, o que bate com o defeito: com senha errada o console mostrava sucesso, o SMTP entregava e a cópia em Enviados falhava em silêncio. Corrigido em 2026-12-06 (`views.api_enviar_email`): o remetente é autenticado no IMAP antes do envio, senha errada → 401 "Nada foi enviado" e falha ao gravar em Enviados gera aviso. **Reteste após implantar (2026-12-06 21:29 UTC, `tests/teste_email_console.py`, `T-BASE-email-4-reteste-senha-errada-401.png` e `T-BASE-email-4-reteste.log`):** senha errada → HTTP 401 "Usuário ou senha do remetente incorretos. Nada foi enviado.", Enviados do aluno continuou com 1. Nesse boot o Postfix não subiu ("Erro SMTP: [Errno 111] Connection refused"). **Reteste completo após reiniciar o Debian (2026-12-08 10:54 UTC, `T-BASE-email-5-reteste-senha-certa.png` e `.log`):** senha errada → HTTP 401 e Enviados continuou com 1; senha certa → HTTP 200 "E-mail enviado com sucesso e gravado em Enviados.", sem aviso, Enviados do aluno passou para 2 com o assunto "Reteste N2 Console c53a83". Passou |
 | SSH | `MaxAuthTries` 6→4 pelo painel, `sshd -t`, nova conexão, restaurar | conexão ok, valor restaurado | Passou em 2026-12-04 pelo painel (ADMIN): `MaxAuthTries` "não definido" (padrão 6) → 4, "estado após restart: active", nova conexão na 22 respondeu `SSH-2.0-OpenSSH_10.0p2`; restaurado para 6 (agora explícito). O agente valida com `sshd -t` antes de reiniciar e reverte se falhar. Tarefas `f9c49b9b` e `e7e5c712` CONCLUIDA (`sprint2/evidencias/T-BASE-painel-ssh-vsftpd-401.log`) |
 | Ciclo de vida | Parar e iniciar vsftpd pelo painel; `systemctl show vsftpd -p ActiveState` | estado confirmado | Passou em 2026-12-04: Parar → `inactive` (tarefa `b360667b` CONCLUIDA), Iniciar → `active` (tarefa `a56bd1f3`), conferido com `systemctl is-active`; auditoria `SERVICE_STOP`/`SERVICE_START` SUCESSO (`sprint2/evidencias/T-BASE-painel-ssh-vsftpd-401.log`). Painel de serviços: `T-BASE-servicos-apache-parado-pelo-painel.png` |
 | Agente | `/service` e `/config` direto | JSON de sucesso | Passou (`debian-corrigir2.png`) |
 
 ### T-VDI-01 a T-VDI-04 (Sprint 3)
-**Preparação comum:** agente `agente-vbox` ligado no Windows; base `BASE-LINUX-v1` desligada; Debian com 1536 MiB; nenhuma VM `LAB-*`. Roteiro automático `sprint3/testes/teste_lab_e2e.py`, executado no Debian com `manage.py shell` (usuários `operador`, `leitor` e `admin` com `force_login`, sem senha no script), contra o agente e o VirtualBox reais. Host medido no início: 738 MiB livres de 5877, 8 CPUs lógicas, 21% de uso. Uma sessão de VM testada (criação, desligar, religar, excluir).
+A numeração segue a tabela da seção 11 do enunciado. A maior parte foi exercitada pelo roteiro automático de 2026-12-04; os itens marcados **pendente** precisam de nova execução nas VMs (roteiro em [08 §4.6](08-implantacao-e-operacao.md#46-repetir-os-testes)).
 
-**T-VDI-01 · Catálogo, perfis e capacidade (RF-VDI-01, 08)**
-- **Passos:** `GET /lab/`, `/api/lab/catalogo/`, `/api/lab/capacidade/`.
-- **Esperado:** imagem versionada com checksum, dois perfis, atribuído separado de medido com origem e intervalo.
-- **Obtido:** `BASE-LINUX-v1` com SHA-256 `0a3ed21a97a6a66f…`; perfis P1 e P2; `atribuido` (pool 512, reservado 0, origem "banco do console") e `medido` (RAM, CPU, `intervalo_s` 5, origem GlobalMemoryStatusEx). **Passou.**
+**Preparação comum:** agente `agente-vbox` ligado no Windows; base `BASE-LINUX-v1` desligada; Debian com 1536 MiB; nenhuma VM `LAB-*`. Roteiro automático `tests/teste_lab_e2e.py`, executado no Debian com `manage.py shell` (usuários `operador`, `leitor` e `admin` com `force_login`, sem senha no script), contra o agente e o VirtualBox reais. Host medido no início: 738 MiB livres de 5877, 8 CPUs lógicas, 21% de uso. **Sessões testadas:** uma instância por vez (P1); P2 ainda não criado.
 
-**T-VDI-02 · Admissão, provisionamento e prontidão (RF-VDI-02, 03, 04, 05)**
-- **Passos:** `operador` solicita P1; acompanha a tarefa; desliga, liga de novo e exclui.
-- **Esperado:** 202; estados até DISPONIVEL; UUID, MAC e hostname próprios; dados de conexão só depois do RDP; reserva liberada ao desligar; exclusão remove VM e disco.
-- **Obtido:** 202 → EM_CRIACAO (0 s) → INICIANDO (3 s) → DISPONIVEL em **34 s** ("handshake RDP confirmado em 192.168.100.101:3389"). VM `LAB-operador-1`, UUID `b659aa78-4196-412c-83c9-f318354ff4db`, MAC `08:00:27:60:4b:e7`, 1 vCPU/192 MiB; reservado 192/512 MiB. Desligar (ACPI) em 6 s, reserva liberada; religar pronto em 25 s; excluir em 3 s ("VM e seu disco diferencial removidos"). **Passou.** Conferência dentro do desktop por RDP (Debian, app Conexões → `rdp://192.168.100.102:3389`, usuário `aluno`, instância `LAB-admin-1` criada pelo `admin` em /lab/): `hostname` = `lab-admin-1`, `nproc` = 1, `free -m` total 151 MiB (192 MiB do perfil menos o reservado pelo kernel). Evidência `T-VDI-02-rdp-lab-admin-1.png`.
+**T-VDI-01 · Solicitar perfil pelo console e acessar a VM (RF-VDI-01, 03, 04, 08)**
+- **Esperado:** instância com UUID e proprietário próprios, recursos do perfil e desktop funcional acessado pelo Ubuntu cliente.
+- **Obtido (2026-12-04, `e2e.log`):** catálogo `BASE-LINUX-v1` com SHA-256 `0a3ed21a97a6a66f…`, perfis P1 e P2; capacidade separa `atribuido` (pool 512 MiB, origem "banco do console") de `medido` (GlobalMemoryStatusEx, intervalo 5 s). `operador` pede P1 → 202 → EM_CRIACAO (0 s) → INICIANDO (3 s) → DISPONIVEL em **34 s** ("handshake RDP confirmado em 192.168.100.101:3389"); VM `LAB-operador-1`, UUID `b659aa78-4196-412c-83c9-f318354ff4db`, MAC `08:00:27:60:4b:e7`, 1 vCPU/192 MiB; desligar (ACPI) em 6 s com reserva liberada; religar pronto em 25 s.
+- **Dentro do desktop (`T-VDI-01-rdp-lab-admin-1.png`):** instância `LAB-admin-1` criada pelo `admin`; `hostname` = `lab-admin-1`, `nproc` = 1, `free -m` total 151 MiB (192 MiB do perfil menos o reservado pelo kernel). **Adaptação:** esta sessão foi aberta pelo Debian (app Conexões), não pelo Ubuntu.
+- **Pendente:** repetir pelo **Ubuntu** (cliente RDP) com `hostnamectl; nproc; free -h; ip -br address; ss -lnt` e a tela `/lab/` mostrando UUID e dono; criar uma instância **P2** e conferir `nproc` = 2.
+- **Resultado:** Passou em parte.
 
-**T-VDI-03 · Autorização e auditoria (RF-VDI-05, 07)**
-- **Passos:** `leitor` tenta solicitar, listar e excluir a instância do `operador`; `admin` lista.
-- **Esperado:** 403, sem visão da instância alheia, ADMIN vê todas, eventos na auditoria.
-- **Obtido:** solicitar → 403; lista do `leitor` sem a instância; excluir → 403 "a instância é de outro usuário" com evento `LAB_EXCLUIR NEGADO`; `admin` vê a instância. Auditoria com `LAB_SOLICITAR`, `LAB_CRIAR`, `LAB_DESLIGAR`, `LAB_INICIAR`, `LAB_EXCLUIR`, `LAB_RECONCILIAR` e IDs de correlação. **Passou.**
+**T-VDI-02 · Repetir solicitação e exceder cota/capacidade (RF-VDI-02, 06)**
+- **Esperado:** sem VM duplicada nem reserva concorrente acima do limite.
+- **Obtido (`e2e.log`):** mesmo `tarefa_id` → 200 `repetida=True` ("Solicitação já registrada"), uma única VM; segunda instância do mesmo usuário → 409 "Cota atingida"; perfil inválido → 400. A reserva é feita em `transaction.atomic` com trava na linha `LabControle`. Com RAM do host abaixo de 150 MiB a solicitação é recusada com 429 antes de reservar (observado na preparação).
+- **Resultado:** Passou.
 
-**T-VDI-04 · Idempotência, cota e reconciliação (RF-VDI-02, 06)**
-- **Passos:** repetir o mesmo `tarefa_id`; pedir segunda instância; perfil inválido; `admin` aciona Reconciliar.
-- **Esperado:** sem clone duplicado; 409 por cota; 400; reconciliação sem divergência.
-- **Obtido:** repetição → 200 `repetida=true`; segunda instância → 409 "Cota atingida"; perfil inválido → 400; reconciliação → "0 ajuste(s), 0 VM(s) órfã(s)". Com RAM do host abaixo de 150 MiB a solicitação é recusada com 429 antes de reservar (observado durante a preparação, quando o host ficou sem memória). **Passou.**
+**T-VDI-03 · Interromper o agente e retomar a tarefa (RF-VDI-06)**
+- **Esperado:** estado reconciliado, recursos parciais tratados e auditoria preservada.
+- **Obtido até agora:** reconciliação manual sem divergência ("0 ajuste(s), 0 VM(s) órfã(s)") com o agente no ar.
+- **Pendente:** parar o agente do Windows logo depois de pedir uma VM, esperar a tarefa falhar ou ficar DESCONHECIDO, religar o agente, acionar Reconciliar (ADMIN) e registrar: estado final da instância, VM parcial adotada ou removida, reserva liberada, eventos `LAB_*` na auditoria.
+- **Resultado:** Pendente.
+
+**T-VDI-04 · Outro usuário tenta acesso; proprietário exclui (RF-VDI-05, 07)**
+- **Esperado:** acesso negado; exclusão controlada preserva a base e as VMs anteriores.
+- **Obtido (`e2e.log`):** `leitor` não vê a instância do `operador`; tentar excluir → 403 "a instância é de outro usuário" com `LAB_EXCLUIR NEGADO`; `admin` vê todas; o dono exclui → "VM LAB-operador-1 e seu disco diferencial removidos" em 3 s.
+- **Pendente:** registrar `VBoxManage list vms` antes e depois da exclusão (base, Debian e Ubuntu continuam).
+- **Resultado:** Passou em parte.
 
 **Limites observados:** no roteiro automático as métricas por instância vieram vazias; o agente foi corrigido para configurar a coleta por VM e, com `LAB-admin-1` ligada, o inventário mostrou `cpu_pct` 3,78 e `ram_usada_mib` 228 (medido pelo VirtualBox no host, inclui a sobrecarga da VM). Um único host de 5,7 GB comporta uma instância P1 com folga; duas ao mesmo tempo dependem de fechar programas no Windows.
 
@@ -148,7 +157,7 @@
   - **Resultado:** Passou.
 
 ### T-DEP · Implantação a partir de clone limpo
-- **Obtido:** Executado em 2026-12-07 num clone limpo (Windows, Python 3.13 via `uv`): `pip install -r requirements.txt`, `.env` a partir do `.env.example`, `migrate` (2 migrações do console), grupos criados, `manage.py check` sem erros, `manage.py test console.tests` 7/7 OK; `runserver`: `/login/` 200, `/` 302 para o login, `/api/dns/` sem sessão 401. Achado e corrigido: caminhos de `infra/` citados no 08 que não estavam no repositório (commit `12ffd8c`). Serviços do Debian (agente, BIND, Kea, HTTPS, laboratório, balanceador) não foram reinstalados do zero; estão validados no ambiente implantado pelos testes do 07.
+- **Obtido:** Executado em 2026-12-07 num clone limpo (Windows, Python 3.13 via `uv`): `pip install -r requirements.txt`, `.env` a partir do `.env.example`, `migrate` (2 migrações do console), grupos criados, `manage.py check` sem erros, `manage.py test console.tests` 7/7 OK; `runserver`: `/login/` 200, `/` 302 para o login, `/api/dns/` sem sessão 401. Achado e corrigido: caminhos de `infra/` citados no 08 que não estavam no repositório (2026-12-07). Serviços do Debian (agente, BIND, Kea, HTTPS, laboratório, balanceador) não foram reinstalados do zero; estão validados no ambiente implantado pelos testes do 07.
 - **Resultado:** Passou para a aplicação.
 
 #### Procedimento

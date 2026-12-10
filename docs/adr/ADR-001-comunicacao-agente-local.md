@@ -25,5 +25,7 @@ Opção 3: `console-agent` (`/opt/console-agent/agent.py`), unidade systemd, esc
 - (+) Recuperação independente do SSH; regras explícitas e testáveis em Python.
 - (+) Mesmo contrato será reaproveitado pelo agente VirtualBox no host (ADR-005).
 - (−) O agente roda como root: um bug nele é crítico. Mitigação: loopback, token, limite de corpo, listas fechadas, nenhum campo livre.
+- (+) Desde 2026-12-10 o agente reaplica a matriz de perfis (`autorizacao.py`): o Django informa usuário e perfil em cada chamada e o agente recusa escritas de LEITOR e alterações de configuração de quem não é ADMIN. O token continua sendo a autenticação; a checagem protege contra um defeito do backend.
+- (−) O Apache hospeda o console: parar o apache2 pelo agente derrubaria o painel, então o agente recusa essa ação (só iniciar e reiniciar).
 - (−) Sem fila persistente no agente: a serialização é um `threading.Lock` por processo; as tarefas e a idempotência ficam no banco do Django.
 - (−) Se o próprio agente cair, a recuperação é `systemctl restart console-agent` (unidade com `Restart=on-failure`) ou o console da VM.

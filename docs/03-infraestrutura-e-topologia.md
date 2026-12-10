@@ -43,13 +43,13 @@ flowchart TB
   subgraph HOST["Host físico Windows · VirtualBox"]
     AGV["Agente VirtualBox (Node)<br/>127.0.0.1:9101"]
     subgraph INT["Rede interna 192.168.100.0/24 (sem gateway)"]
-      DEB["Debian 13 · 192.168.100.10 (enp0s8)<br/>Django :8080 → Apache :443 (2.5)<br/>console-agent 127.0.0.1:9001<br/>BIND :53 · Kea :67 · HAProxy (Sprint 4)<br/>apache2 :80 · vsftpd :21 · postfix :25 · dovecot :143 · ssh :22"]
+      DEB["Debian 13 · 192.168.100.10 (enp0s8)<br/>Apache :443 (TLS) → gunicorn 127.0.0.1:8001 (console)<br/>console-agent 127.0.0.1:9001<br/>BIND :53 · Kea :67 · HAProxy (Sprint 4)<br/>apache2 :80 · vsftpd :21 · postfix :25 · dovecot :143 · ssh :22"]
       UBU["Ubuntu 26.04 · 192.168.100.20 (enp0s3)"]
       LAB["LAB-* · 192.168.100.100–150<br/>xrdp :3389"]
     end
   end
   NAT(("NAT VirtualBox<br/>Internet só p/ apt"))
-  UBU -- "HTTP 8080 / HTTPS 443" --> DEB
+  UBU -- "HTTPS 443 (console)" --> DEB
   UBU -- "DNS 53/udp,tcp" --> DEB
   UBU -- "DHCP 67/68 udp" --> DEB
   UBU -- "RDP 3389" --> LAB
@@ -60,7 +60,7 @@ flowchart TB
 
 | Origem | Destino | Porta/proto | Finalidade | Restrição |
 |---|---|---|---|---|
-| Ubuntu | Debian | 8080/tcp (até 2.5), 443/tcp (após 2.5) | Console web | Somente rede interna |
+| Ubuntu | Debian | 443/tcp (HTTPS; `http://console.empresa.test` redireciona) | Console web | Somente rede interna; gunicorn só em 127.0.0.1:8001 |
 | Ubuntu, LAB-* | Debian | 53/udp+tcp | DNS | ACL `lab` (127.0.0.0/8, 192.168.100.0/24) |
 | Ubuntu, LAB-* | Debian | 67/udp ↔ 68/udp | DHCP | Kea escuta só em `enp0s8` |
 | Ubuntu | Debian | 21, 22, 25, 80, 143/tcp | Serviços da N1 (fluxos legados sem TLS, isolados) | Somente rede interna |

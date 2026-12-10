@@ -64,6 +64,6 @@ Por que estas escolhas (detalhes no ADR-005):
 
 ## 4. Resultado do teste (2026-12-04)
 
-Roteiro automático `testes/teste_lab_e2e.py` rodado no Debian contra o VirtualBox real: **21 de 21 verificações OK** (log em `evidencias/e2e.log`). Um P1 ficou pronto em 34 s, desligou em 6 s, religou em 25 s e foi excluído em 3 s; cota, idempotência, 403 para outro usuário, reconciliação e auditoria conferidos. Sessão RDP conferida pelo Debian (app Conexões) em `LAB-admin-1`: `hostname` = `lab-admin-1`, `nproc` = 1, `free -m` = 151 MiB (captura em `evidencias/T-VDI-02-rdp-lab-admin-1.png`). Métricas por VM conferidas depois da correção do agente (CPU 3,8%, 228 MiB medidos no host).
+Roteiro automático `testes/teste_lab_e2e.py` rodado no Debian contra o VirtualBox real: **21 de 21 verificações OK** (log em `evidencias/e2e.log`). Um P1 ficou pronto em 34 s, desligou em 6 s, religou em 25 s e foi excluído em 3 s; cota, idempotência, 403 para outro usuário, reconciliação e auditoria conferidos. Sessão RDP conferida pelo Debian (app Conexões) em `LAB-admin-1`: `hostname` = `lab-admin-1`, `nproc` = 1, `free -m` = 151 MiB (captura em `evidencias/T-VDI-01-rdp-lab-admin-1.png`). Métricas por VM conferidas depois da correção do agente (CPU 3,8%, 228 MiB medidos no host).
 
 Limpeza feita junto: os arquivos antigos com a senha do FTP (`console/views-backup-ftp.py` e `backups-seguranca/`) saíram de `~/console-n2` para `~/arquivo-ftp-antigo` (pasta privada, fora do repositório).

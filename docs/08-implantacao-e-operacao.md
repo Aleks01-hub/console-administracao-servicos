@@ -80,11 +80,17 @@ sudo ss -lunp | grep ':67 '          # 192.168.100.10:67
 ```
 
 ### 2.5 Servir o console
-Até a Sprint 2.5 (Debian, `aleks`):
+O console é servido só por HTTPS. Desenvolvimento local (fora das VMs): `python manage.py runserver` em 127.0.0.1, sem `CONSOLE_HTTPS`.
+
+No Debian (`root` via `sudo`; arquivos em `infra/systemd/` e `infra/instaladores/`):
 ```bash
-cd ~/console-n2 && source venv/bin/activate && python manage.py runserver 0.0.0.0:8080
+sudo install -d -m 0750 -o root -g aleks /etc/console-n2
+sudo install -m 0640 -o root -g aleks ~/console-n2/.env /etc/console-n2/console-n2.env   # CONSOLE_HTTPS=1
+sudo install -m 0644 infra/systemd/console-n2.service /etc/systemd/system/
+sudo systemctl daemon-reload && sudo systemctl enable --now console-n2
+sudo bash infra/instaladores/instalar_seguranca.sh     # Apache mod_ssl + proxy para 127.0.0.1:8001 (uma vez)
 ```
-Desde a Sprint 2.5: unidade `console-n2.service` (gunicorn em 127.0.0.1:8001, 3 workers, usuário `aleks`, `EnvironmentFile=/etc/console-n2/console-n2.env`) e Apache com `mod_ssl` + `mod_proxy` em 443; `http://console.empresa.test` redireciona para HTTPS (a porta 80 por IP mantém o site da N1); instalador `sprint25/instalar_seguranca.sh` com backup e `reverter.sh` em `/root/backup-seguranca-*`; `collectstatic`; `SESSION_COOKIE_SECURE`, `CSRF_COOKIE_SECURE`, `SECURE_PROXY_SSL_HEADER`.
+Unidade `console-n2.service` (gunicorn em 127.0.0.1:8001, 3 workers, usuário `aleks`, `EnvironmentFile=/etc/console-n2/console-n2.env`) e Apache com `mod_ssl` + `mod_proxy` em 443; `http://console.empresa.test` redireciona para HTTPS (a porta 80 por IP mantém o site da N1); instalador `sprint25/instalar_seguranca.sh` com backup e `reverter.sh` em `/root/backup-seguranca-*`; `collectstatic`; `SESSION_COOKIE_SECURE`, `CSRF_COOKIE_SECURE`, `SECURE_PROXY_SSL_HEADER`.
 
 ### 2.6 Teste de saúde
 ```bash
@@ -95,7 +101,10 @@ curl -s -o /dev/null -w '%{http_code}\n' -H "X-Agent-Token: errado" -d '{}' http
 unset TOKEN
 # Ubuntu
 dig @192.168.100.10 site.empresa.test A +noall +answer
-curl -s -o /dev/null -w '%{http_code}\n' http://192.168.100.10:8080/login/      # 200
+curl -sk -o /dev/null -w '%{http_code}\n' https://console.empresa.test/login/    # 200
+curl -s  -o /dev/null -w '%{http_code}\n' http://console.empresa.test/login/     # 301 para HTTPS
+# Debian: estado da aplicação
+systemctl is-active console-n2 console-agent apache2
 ```
 
 ### 2.7 Laboratório virtual e balanceador
@@ -126,7 +135,7 @@ cd ~/console-n2 && git checkout <tag-anterior>
 cp ~/backups/<TS>/db.sqlite3 ./db.sqlite3          # garante esquema compatível
 sudo install -m 0755 infra/console-agent/*.py /opt/console-agent/ && sudo systemctl restart console-agent
 ```
-Compatibilidade do banco: as migrações deste projeto só acrescentam tabelas; mesmo sem restaurar o banco, a versão anterior funciona ignorando as tabelas novas. Restaurar a cópia é o caminho seguro.
+Compatibilidade do banco: as migrações 0001–0002 só acrescentam tabelas e a 0003 só acrescenta gatilhos na auditoria; uma versão anterior funciona com o banco novo (nunca altera nem apaga eventos). Para desfazer os gatilhos: `python manage.py migrate console 0002` antes do `checkout`. Restaurar a cópia é o caminho seguro. **Agente e Django são atualizados juntos**: o agente desta versão exige o cabeçalho de perfil que o Django desta versão envia.
 
 ## 4. Manual operacional
 
@@ -134,10 +143,10 @@ Compatibilidade do banco: as migrações deste projeto só acrescentam tabelas; 
 | Componente | Comando (Debian, sudo) | Pelo painel |
 |---|---|---|
 | Agente | `systemctl start|stop|restart console-agent` | — (é o executor) |
-| Console | `runserver` em terminal (até 2.5) · `systemctl restart console-web` (após 2.5) | — |
+| Console | `systemctl start|stop|restart console-n2` (gunicorn) | — |
 | DNS | `systemctl restart named` · `rndc reload` | Visão geral → named |
 | DHCP | `systemctl restart kea-dhcp4-server` | Visão geral → kea-dhcp4-server |
-| Base da N1 | `systemctl start|stop|restart apache2 vsftpd postfix dovecot ssh` | Visão geral |
+| Base da N1 | `systemctl start|stop|restart apache2 vsftpd postfix dovecot ssh` | Visão geral (o Apache só inicia e reinicia pelo painel: parar derrubaria o console) |
 
 ### 4.2 Consultar logs
 ```bash
@@ -152,7 +161,8 @@ No painel: aba Logs de DNS e DHCP (até 200 linhas) e página Auditoria.
 |---|---|---|
 | Painel mostra "desconhecido" em tudo | Agente parado ou token divergente | `systemctl status console-agent`; conferir `token.key` legível pelo Django |
 | 502 nas operações | Agente não escuta em 9001 | `ss -lntp | grep 9001`; reiniciar agente |
-| Ubuntu não abre `:8080` | `runserver` parado ou ouvindo só em 127.0.0.1 | `ss -lntp | grep 8080`; subir com `0.0.0.0:8080` |
+| Ubuntu não abre `https://console.empresa.test` | `console-n2` (gunicorn) ou `apache2` parado; DNS do cliente | `systemctl status console-n2 apache2`; `ss -lntp | grep -E ':443|:8001'`; `getent hosts console.empresa.test` no Ubuntu |
+| 403 com `negado_pelo_agente` | Agente atualizado e Django antigo (sem cabeçalho de perfil), ou o contrário | Atualizar os dois juntos (seção 3) |
 | DNS: "Validação do BIND recusou" | Registro gerou zona inválida | Ver campo `validacao`; versão anterior já está ativa |
 | DNS: "Recarga não confirmada" | `rndc` falhou ou serial não publicou | `rndc status`, `named-checkconf`; rollback já aplicado |
 | Ubuntu resolve valor antigo | Cache do cliente | `resolvectl flush-caches` |
@@ -166,20 +176,32 @@ No painel: aba Logs de DNS e DHCP (até 200 linhas) e página Auditoria.
 - **Estado original antes da Sprint 2:** `/root/backup-sprint2/`.
 
 ### 4.5 Recuperar acesso
-- **SSH parado:** painel → SSH → Iniciar (canal é o agente, não o SSH).
+- **SSH parado:** painel → Visão geral → OpenSSH → Iniciar. O canal de controle é o `console-agent` em 127.0.0.1:9001, no próprio Debian, chamado pelo Django local; ele não depende do SSH.
+- **Apache parado (o console cai junto):** o painel não oferece Parar para o Apache. Se ele cair por outro motivo: console da VM → `sudo systemctl start apache2`.
 - **Agente parado:** console da VM no VirtualBox → `sudo systemctl start console-agent`.
 - **Senha do admin perdida:** Debian, `aleks`: `cd ~/console-n2 && source venv/bin/activate && python manage.py changepassword admin`.
 - **Cliente sem rede após migração DHCP:** reverter o netplan (ver [03 §6](03-infraestrutura-e-topologia.md#6-migração-do-cliente-para-dhcp-e-reversão)).
 
 ### 4.6 Repetir os testes
+**Testes automatizados (qualquer máquina com o Django, sem as VMs):**
+```bash
+DJANGO_SECRET_KEY=teste python manage.py test console      # 24 testes
+```
+
+**Laboratório virtual, pendências de evidência (T-VDI-01, 03 e 04).** Antes: Windows com o agente ligado (`infra/lab-agent`, `.\iniciar-agente.ps1`), Debian e Ubuntu ligados, nenhuma VM `LAB-*`. Salvar cada saída em `evidencias/sprint3/`.
+1. *T-VDI-04, antes:* no PowerShell do Windows, `VBoxManage list vms > vms-antes.txt`.
+2. *T-VDI-01 pelo Ubuntu:* no navegador do Ubuntu, `operador` pede **P2** em `/lab/`; anotar UUID, dono e tempo até "Disponível". No Ubuntu, abrir o RDP para o IP mostrado (Remmina ou `xfreerdp /v:<ip>`), e no terminal da VM: `hostnamectl; nproc; free -h; ip -br address; ss -lnt`. Print com a tela `/lab/` e a sessão lado a lado. Esperado: `nproc` = 2, hostname `lab-operador-<n>`, porta 3389 ouvindo.
+3. *T-VDI-03:* com o P2 ainda no ar, como `admin`, pedir um P1 e, **assim que aparecer "Em criação"**, fechar o agente no Windows (Ctrl+C na janela ou `Stop-Process` do `node`). Esperar a tarefa ir para FALHA ou DESCONHECIDO (print). Religar o agente, clicar **Reconciliar** (ADMIN) e registrar: mensagem da reconciliação, estado final da instância, se o clone parcial foi adotado ou removido, `VBoxManage list vms` e a auditoria filtrada por `laboratorio`.
+4. *T-VDI-04, depois:* `operador` exclui a própria instância; `VBoxManage list vms > vms-depois.txt`. Esperado: só a `LAB-*` sumiu; `BASE-LINUX-v1`, Debian e Ubuntu continuam.
+
 Seguir [07 · Testes](07-testes.md); scripts de evidência: `tests/teste_lab_e2e.py`, `tests/evidencias_painel.py` e `tests/evidencias_terminal.sh` (rodam no Debian sem senha; saídas em `evidencias/`).
 
 ## 5. Evidência de reprodução (T-DEP, 2026-12-07)
 | Item | Validado em diretório limpo? | Observação |
 |---|---|---|
-| Clone, venv, dependências, migrate | Sim | Clone limpo, Python 3.13, `pip install -r requirements.txt`, `.env` do exemplo, 2 migrações, grupos, `check` sem erros, 7/7 testes, `/login/` 200, `/` 302, API sem sessão 401 |
+| Clone, venv, dependências, migrate | Sim | Clone limpo, Python 3.13, `pip install -r requirements.txt`, `.env` do exemplo, 2 migrações, grupos, `check` sem erros, 7/7 testes na época (24 desde 2026-12-10), `/login/` 200, `/` 302, API sem sessão 401 |
 | Agente e unidade systemd | Não | Arquivos em `infra/console-agent/` e `infra/systemd/`; em uso no Debian desde a Sprint 1 |
-| BIND e Kea a partir de `infra/` | Não | Modelos em `infra/bind/` e `infra/kea/` (acrescentados em `12ffd8c` depois que o T-DEP achou os caminhos faltando); aplicados no Debian na Sprint 2 |
+| BIND e Kea a partir de `infra/` | Não | Modelos em `infra/bind/` e `infra/kea/` (acrescentados em 2026-12-07 depois que o T-DEP achou os caminhos faltando); aplicados no Debian na Sprint 2 |
 | HTTPS | Não | Instalador `infra/instaladores/instalar_seguranca.sh`, aplicado na Sprint 2.5 (log em `evidencias/sprint25/`) |
 | Laboratório virtual | Não | Agente `infra/lab-agent/`; teste e2e 21/21 em 2026-12-04 |
 | Balanceador | Não | `infra/instaladores/instalar_sprint4.sh`; experimento em 2026-12-04 |

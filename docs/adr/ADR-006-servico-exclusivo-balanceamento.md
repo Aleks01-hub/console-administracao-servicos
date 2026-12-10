@@ -1,6 +1,6 @@
 # ADR-006 · Serviço exclusivo: balanceamento adaptativo com HAProxy (opção 11)
 
-- **Situação:** Aceita (implementada e testada na Sprint 4, 2026-12-04) · **Validação do professor:** pelo Google Classroom. O Prof. Matias publicou a atividade do Projeto Final, e cada aluno registrou o seu serviço exclusivo num comentário da postagem; este projeto registrou a opção 11 (balanceamento adaptativo com HAProxy). Comentário feito em 2026-11-26, antes da implementação (2026-12-04) (exigida antes da implementação, seção 8.4)
+- **Situação:** Aceita (implementada e testada na Sprint 4, 2026-12-04) · **Registro:** comentário do aluno na postagem do Projeto Final no Google Classroom em 2026-11-26, antes da implementação (seção 8.4). · **Validação do professor:** _pendente de anexar_: print da resposta/aceite do Prof. Matias, com data, em `evidencias/sprint4/validacao-professor.png`.
 - **Requisitos:** RF-EXT-01 a RF-EXT-05
 
 ## Registro do serviço exclusivo (seção 8.4)
@@ -14,7 +14,9 @@
 | Operações do console | Ver estado e pesos dos backends, latência medida, habilitar/drenar backend, alterar peso manual, ligar/desligar política adaptativa, logs |
 | Recursos necessários | HAProxy no Debian; 2 ou 3 backends HTTP de teste (3 processos `lb-backend@web1..3` no próprio Debian, portas 8081–8083, ~80 MB de RAM no total); gerador de carga próprio `carga.py` no Ubuntu |
 | Testes | T-EXT-01 (operação pelo console com efeito no cliente), T-EXT-02 (falha controlada, correção e reteste), experimento de carga |
-| Validação | Experimento de 5 rodadas em 2026-12-04 (ver [07](../07-testes.md#t-ext-01-e-t-ext-02-sprint-4)) |
+| Testes executados | Experimento de 5 rodadas em 2026-12-04 e T-EXT-02 em 2026-12-06 (ver [07](../07-testes.md#t-ext-01-e-t-ext-02-sprint-4)) |
+| Validação do professor | Registro em 2026-11-26 no Classroom; aceite do professor: _anexar print_ |
+| Sobreposição (seção 8.4) | Balanceamento e gateway de APIs (opção 12) só coexistem com validação do professor; conferir que a opção 12 não foi escolhida por outro projeto |
 
 ## Contexto
 O incremento 4 deve ser exclusivo na turma, ter operação real pelo console, configuração persistente, validação, logs, autorização, auditoria e um experimento com hipótese, carga controlada, métricas, comparação e limites.

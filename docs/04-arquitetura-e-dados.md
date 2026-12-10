@@ -55,7 +55,7 @@ flowchart TB
     U["Ubuntu / navegador"]
   end
   subgraph Z1["Zona 1 · aplicação web (usuário aleks)"]
-    G["Django (runserver :8080 → gunicorn + Apache TLS :443 na 2.5)"]
+    G["Apache TLS :443 → Django/gunicorn 127.0.0.1:8001"]
     S[("db.sqlite3 (0600)")]
   end
   subgraph Z2["Zona 2 · privilegiada (root, loopback)"]
@@ -172,7 +172,7 @@ Ficam no memfile do Kea, `/var/lib/kea/kea-leases4.csv` (e `.1`/`.2` do LFC). O 
 ### 4.4 Retenção
 | Dado | Retenção | Observação |
 |---|---|---|
-| AuditoriaEvento | 180 dias | Expurgo só por comando administrativo no servidor, registrado; nenhuma rota do painel edita ou apaga |
+| AuditoriaEvento | 180 dias | Expurgo só por `python manage.py expurgar_auditoria` no Debian (o gatilho recusa apagar eventos mais novos); o expurgo gera um evento EXPURGO; nenhuma rota do painel edita ou apaga |
 | TarefaOperacao | 180 dias | |
 | Versões DNS/DHCP | 30 mais recentes listadas; pasta mantida até limpeza manual | |
 | Logs dos serviços | Política do journald do Debian | Lidos pelo agente, no máximo 200 linhas |
@@ -182,24 +182,26 @@ Ficam no memfile do Kea, `/var/lib/kea/kea-leases4.csv` (e `.1`/`.2` do LFC). O 
 | Ação | ADMIN | OPERADOR | LEITOR | Onde é verificado |
 |---|---|---|---|---|
 | Consultar métricas, estados e logs | Sim | Sim | Sim | `api_login_required` |
-| Iniciar/parar/reiniciar serviços | Sim | Sim | Não (403) | `api_write_required` |
+| Iniciar/parar/reiniciar serviços | Sim | Sim | Não (403) | `api_write_required` + lista `SERVICOS_PAINEL`; agente (`autorizacao.py`). Parar o Apache é recusado para todos (hospeda o console) |
 | Enviar arquivo FTP / e-mail de teste | Sim | Sim | Não | `api_write_required` |
 | Alterar configuração de serviço | Sim | Não | Não | `api_configurar_servico` (checagem ADMIN) |
 | Criar/alterar/remover registro DNS e reserva DHCP | Sim | Sim (tarefa permitida) | Não | `views_redes._api_modulo` |
 | Restaurar versão DNS/DHCP | Sim | Não | Não | `views_redes._api_modulo` (`OPS_ADMIN`) |
-| Criar usuários e atribuir perfis | Sim | Não | Não | `pagina_usuarios` / admin do Django |
+| Criar usuários e atribuir perfis | Sim | Não (403) | Não (403) | `views_usuarios.pagina_usuarios` (tela Usuários) |
 | Consultar auditoria | Global | Próprias ações | Não | `pagina_auditoria` |
 | Solicitar/usar desktop virtual | Sim (vê todas) | Sim (cota 1) | Não (403) | `views_lab._solicitar` / `api_acao` + agente confere marca `N2LAB` e proprietário |
-| Alterar pesos/drenar backend do balanceador | Sim | Sim (permitido) | Não | `[Sprint 4]` |
+| Alterar pesos/drenar backend do balanceador | Sim | Sim (permitido) | Não | `views_lb.api_lb` (`OPS_OPERACAO`); configurar/restaurar só ADMIN; agente (`autorizacao.py`) |
 
 O perfil é derivado por `_perfil_user`: superusuário ou grupo ADMIN → ADMIN; grupo OPERADOR → OPERADOR; demais → LEITOR.
 
+**No agente:** o backend envia `X-Console-Usuario` e `X-Console-Perfil` em cada chamada e o `console-agent` reaplica esta matriz (`infra/console-agent/autorizacao.py`): consultas para qualquer perfil, escritas só ADMIN/OPERADOR, configuração, hostname e restaurações só ADMIN. Sem o cabeçalho o pedido vale como LEITOR. O token continua sendo a autenticação do backend; a checagem no agente protege contra um defeito do backend e deixa o usuário registrado no journal do agente. Não há atribuição de servidor por operador: o console controla um único servidor (192.168.100.10), então "servidor atribuído" é sempre esse.
+
 ## 6. Auditoria
 
-- **Eventos registrados:** LOGIN, LOGOUT (sinais do Django), ACESSO_PAGINA (DNS, DHCP, auditoria negada), CONSULTA explícita de DNS, toda escrita (`<MODULO>_<OP>`, `SERVICE_<ACAO>`, `CONFIG_<MODO>`) com sucesso, falha ou negação. Polling de status não é auditado, para não afogar a trilha.
+- **Eventos registrados:** LOGIN, LOGOUT (sinais do Django), ACESSO_PAGINA (DNS, DHCP, LB, Lab, auditoria e usuários negados), CONSULTA explícita de DNS, exportação CSV, toda escrita (`<MODULO>_<OP>`, `SERVICE_<ACAO>`, `CONFIG_<MODO>`, `LB_*`, `LAB_*`), `FTP_UPLOAD/DOWNLOAD/REMOVER`, `EMAIL_ENVIAR/LER`, `HOSTNAME_ALTERAR` e `USUARIO_*`, com sucesso, falha ou negação. Polling de status não é auditado, para não afogar a trilha.
 - **Campos:** usuário, perfil, recurso, ação, instante (`criado_em`), resultado, `correlacao_id` (igual ao `id` da tarefa) e `detalhes` com o alvo sanitizado e a duração.
 - **Nunca registrado:** senhas, token do agente, chaves, corpo de mensagens de e-mail.
-- **Proteção:** nenhuma view altera ou exclui `AuditoriaEvento`; o banco é `0600` do usuário da aplicação. **Esta proteção não torna o registro inviolável** por quem administra o banco ou o sistema operacional.
+- **Proteção:** nenhuma view altera ou exclui `AuditoriaEvento` e o modelo não é registrado no `/admin/`; `save()`/`delete()` do modelo recusam alteração e exclusão; os gatilhos `auditoria_sem_update` e `auditoria_sem_delete` (migração `0003`) fazem o SQLite recusar `UPDATE` e `DELETE` diretos, salvo a exclusão de eventos com mais de 180 dias pelo comando `python manage.py expurgar_auditoria` (que registra um evento EXPURGO). O banco é `0600` do usuário da aplicação. **Esta proteção não torna o registro inviolável** por quem administra o banco ou o sistema operacional: quem tem o arquivo pode remover os gatilhos.
 
 ## 7. Segredos
 
