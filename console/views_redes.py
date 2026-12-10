@@ -54,7 +54,7 @@ def _api_modulo(request, modulo):
     if op in OPS_LEITURA:
         if request.method != "GET":
             return JsonResponse({"sucesso": False, "erro": "Use GET para consultas."}, status=405)
-        code, resp = chamar_agente(rota, _payload(request, modulo, op))
+        code, resp = chamar_agente(rota, _payload(request, modulo, op), user=request.user)
         if op == "consultar":   # polling de status não é auditado, consultas explícitas sim
             registrar_auditoria(request.user, modulo, "CONSULTA", "SUCESSO" if resp.get("sucesso") else "FALHA",
                                 f"{fonte.get('nome', '')} {fonte.get('tipo', '')} -> {resp.get('status_dns', '-')}")
@@ -92,7 +92,7 @@ def _api_modulo(request, modulo):
     if repetida:
         return JsonResponse(resposta_repetida(t), status=200)
     inicio = timezone.now()
-    code, resp = chamar_agente(rota, dados, timeout=30)
+    code, resp = chamar_agente(rota, dados, timeout=30, user=request.user)
     duracao = (timezone.now() - inicio).total_seconds()
  
     if resp.get("timeout"):

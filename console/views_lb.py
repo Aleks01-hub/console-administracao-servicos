@@ -44,7 +44,7 @@ def api_lb(request):
     if op in OPS_LEITURA:
         if request.method != "GET":
             return JsonResponse({"sucesso": False, "erro": "Use GET para consultas."}, status=405)
-        code, resp = chamar_agente("/lb", _payload(fonte, op))
+        code, resp = chamar_agente("/lb", _payload(fonte, op), user=request.user)
         if op in ("logs", "validar"):
             registrar_auditoria(request.user, RECURSO, f"CONSULTA_{op.upper()}",
                                 "SUCESSO" if resp.get("sucesso") else "FALHA")
@@ -80,7 +80,7 @@ def api_lb(request):
     if repetida:
         return JsonResponse(resposta_repetida(t), status=200)
     inicio = timezone.now()
-    code, resp = chamar_agente("/lb", dados, timeout=30)
+    code, resp = chamar_agente("/lb", dados, timeout=30, user=request.user)
     duracao = (timezone.now() - inicio).total_seconds()
 
     if resp.get("timeout"):
