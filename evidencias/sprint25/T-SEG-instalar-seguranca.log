@@ -88,7 +88,6 @@ OK     Cookie CSRF com Secure e SameSite=Lax
 OK     Configuração efetiva: SESSION_COOKIE_SECURE=True HTTPONLY=True SAMESITE=Lax CSRF_SECURE=True DEBUG=False inatividade=1800s absoluta=28800s
 OK     Limite de login: 6 tentativas erradas de 'teste.bloqueio' -> 200 200 200 200 200 429 (429 = bloqueado por 15 min)
 OK     /auditoria/ sem login -> 302 https://console.empresa.test/login/?next=/auditoria/
-
 Backups e reverter.sh: /root/backup-seguranca-20261204-065258
 
 Abra no Ubuntu: https://console.empresa.test/  (ou https://192.168.100.10/)

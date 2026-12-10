@@ -30,7 +30,7 @@
 [  69.5s] OK excluída: VM LAB-operador-1 e seu disco diferencial removidos.
 [  69.5s] auditoria (mais recentes):
     operador | LAB_EXCLUIR | SUCESSO | 485ec9d8-2508-455e-a111-118320dc2385
-    operador | LAB_INICIAR | SUCESSO | 3d51e2e2-2098-48ba-bba0-7c030f026223
+    operador | LAB_INICIAR | SUCESSO | 3d51e2e2-2098-48ad-bba0-7c030f026223
     operador | LAB_DESLIGAR | SUCESSO | 4441ddf1-aa39-447b-986e-856000132ccb
     admin | LAB_RECONCILIAR | SUCESSO | 00d013a2-0924-492a-9339-e49aefe7d95e
     leitor | LAB_EXCLUIR | NEGADO | 22f9c343-192c-41d6-9def-a99a4440ab5c
@@ -48,8 +48,8 @@
     operador | LAB_CRIAR | FALHA | e3aff165-80c5-4328-95ae-4b190c56ec68
     leitor | LAB_CRIAR | NEGADO | d037c214-4b86-4141-9c4d-eec440901809
     operador | ACESSO_PAGINA | SUCESSO | 336fec52-02c4-4bd5-8824-d043d609eff9
-    operador | LAB_CRIAR | FALHA | 0e062c72-cd4f-41a0-ba3e-837b237e03fa
-    leitor | LAB_CRIAR | NEGADO | 6fcd3d0a-cd4f-41a0-ba8d-21dedcb311c5
+    operador | LAB_CRIAR | FALHA | 0e062c72-7c42-4268-ba49-3768f629bcbf
+    leitor | LAB_CRIAR | NEGADO | 6fcd3d0a-cd4f-41a0-ba8d-bc97934c573b
     operador | ACESSO_PAGINA | SUCESSO | 0fa16f03-b97b-457c-9629-fdd98bb0f9c0
 =========== RESUMO TESTE LAB ===========
 OK    GET /lab/ como operador = 200
