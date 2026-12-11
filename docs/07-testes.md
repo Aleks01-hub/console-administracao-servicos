@@ -26,10 +26,10 @@
 | T-DHCP-02 | RF-DHCP-03, 04, 07 | **Passou** | 2026-12-04 02:44 | `T-DHCP-02-renovacao.png`, `T-SEG-auditoria-2.png`, `T-DHCP-02-recusa-*.png` (3), `T-DHCP-02-reserva-removida-aviso.png` |
 | T-SEG | RF-AUT-02, RF-AUD-02 | **Passou** | 2026-12-04 02:11–02:24 | `T-SEG-auditoria-1.png` |
 | T-AUD | RF-AUD-01 | **Passou** (trilha preservada após logout/login do admin) | 2026-12-04 02:24 | `T-SEG-auditoria-1.png`, `T-SEG-auditoria-2.png` |
-| T-VDI-01 | RF-VDI-01, 03, 04, 08 | Passou em parte (RDP pelo Debian; **refazer pelo Ubuntu e criar um P2**) | 2026-12-04 | `evidencias/sprint3/e2e.log`, `evidencias/sprint3/T-VDI-01-rdp-lab-admin-1.png` |
+| T-VDI-01 | RF-VDI-01, 03, 04, 08 | **Passou** (RDP pelo Ubuntu, P2 com `nproc` = 2) | 2026-12-04 e 2026-12-10 | `evidencias/sprint3/e2e.log`, `T-VDI-01-rdp-lab-admin-1.png`, `T-VDI-01-*` |
 | T-VDI-02 | RF-VDI-02, 06 | **Passou** | 2026-12-04 | `evidencias/sprint3/e2e.log` |
-| T-VDI-03 | RF-VDI-06 | **Pendente** (interromper o agente e retomar) | — | — |
-| T-VDI-04 | RF-VDI-05, 07 | Passou em parte (falta `VBoxManage list vms` antes/depois da exclusão) | 2026-12-04 | `evidencias/sprint3/e2e.log` |
+| T-VDI-03 | RF-VDI-06 | **Passou após correção** (1ª rodada achou clone órfão; reteste adotou e removeu) | 2026-12-10 | `evidencias/sprint3/T-VDI-03-*` |
+| T-VDI-04 | RF-VDI-05, 07 | **Passou** (só a `LAB-*` sumiu do `VBoxManage list vms`) | 2026-12-04 e 2026-12-10 | `evidencias/sprint3/e2e.log`, `T-VDI-04-vms-antes.txt`, `T-VDI-04-vms-depois.txt` |
 | T-EXT-01/02 | RF-EXT-* | **Passou** (experimento e falha controlada com reteste) | T-EXT-01 2026-12-04; T-EXT-02 2026-12-06 15:20–15:28 | `sprint4/evidencias/`, `evidencias/sprint4/T-EXT-02/` (16) |
 | T-DEP | RNF-REP-01 | **Passou** para a aplicação; serviços do Debian não reinstalados do zero | 2026-12-07 | [08 §5](08-implantacao-e-operacao.md) |
 
@@ -102,16 +102,16 @@
 | Agente | `/service` e `/config` direto | JSON de sucesso | Passou (`debian-corrigir2.png`) |
 
 ### T-VDI-01 a T-VDI-04 (Sprint 3)
-A numeração segue a tabela da seção 11 do enunciado. A maior parte foi exercitada pelo roteiro automático de 2026-12-04; os itens marcados **pendente** precisam de nova execução nas VMs (roteiro em [08 §4.6](08-implantacao-e-operacao.md#46-repetir-os-testes)).
+A numeração segue a tabela da seção 11 do enunciado. A maior parte foi exercitada pelo roteiro automático de 2026-12-04. Em 2026-12-10 os quatro testes foram repetidos nas VMs reais com o console atualizado (roteiro em [08 §4.6](08-implantacao-e-operacao.md#46-repetir-os-testes)); as saídas estão em `evidencias/sprint3/` com o prefixo `T-VDI-0x-`.
 
-**Preparação comum:** agente `agente-vbox` ligado no Windows; base `BASE-LINUX-v1` desligada; Debian com 1536 MiB; nenhuma VM `LAB-*`. Roteiro automático `tests/teste_lab_e2e.py`, executado no Debian com `manage.py shell` (usuários `operador`, `leitor` e `admin` com `force_login`, sem senha no script), contra o agente e o VirtualBox reais. Host medido no início: 738 MiB livres de 5877, 8 CPUs lógicas, 21% de uso. **Sessões testadas:** uma instância por vez (P1); P2 ainda não criado.
+**Preparação comum:** agente `agente-vbox` ligado no Windows; base `BASE-LINUX-v1` desligada; Debian com 1536 MiB; nenhuma VM `LAB-*`. Roteiro automático `tests/teste_lab_e2e.py`, executado no Debian com `manage.py shell` (usuários `operador`, `leitor` e `admin` com `force_login`, sem senha no script), contra o agente e o VirtualBox reais. Host medido no início: 738 MiB livres de 5877, 8 CPUs lógicas, 21% de uso. **Sessões testadas:** uma instância por vez (P1) em 2026-12-04; em 2026-12-10, um P2 (`operador`) e, ao mesmo tempo, a tentativa de um P1 (`admin`) no T-VDI-03. Para a rodada de 2026-12-10 o Ubuntu passou de 1024 para 1536 MiB, porque o cliente RDP travou o Ubuntu por falta de memória.
 
 **T-VDI-01 · Solicitar perfil pelo console e acessar a VM (RF-VDI-01, 03, 04, 08)**
 - **Esperado:** instância com UUID e proprietário próprios, recursos do perfil e desktop funcional acessado pelo Ubuntu cliente.
 - **Obtido (2026-12-04, `e2e.log`):** catálogo `BASE-LINUX-v1` com SHA-256 `0a3ed21a97a6a66f…`, perfis P1 e P2; capacidade separa `atribuido` (pool 512 MiB, origem "banco do console") de `medido` (GlobalMemoryStatusEx, intervalo 5 s). `operador` pede P1 → 202 → EM_CRIACAO (0 s) → INICIANDO (3 s) → DISPONIVEL em **34 s** ("handshake RDP confirmado em 192.168.100.101:3389"); VM `LAB-operador-1`, UUID `b659aa78-4196-412c-83c9-f318354ff4db`, MAC `08:00:27:60:4b:e7`, 1 vCPU/192 MiB; desligar (ACPI) em 6 s com reserva liberada; religar pronto em 25 s.
 - **Dentro do desktop (`T-VDI-01-rdp-lab-admin-1.png`):** instância `LAB-admin-1` criada pelo `admin`; `hostname` = `lab-admin-1`, `nproc` = 1, `free -m` total 151 MiB (192 MiB do perfil menos o reservado pelo kernel). **Adaptação:** esta sessão foi aberta pelo Debian (app Conexões), não pelo Ubuntu.
-- **Pendente:** repetir pelo **Ubuntu** (cliente RDP) com `hostnamectl; nproc; free -h; ip -br address; ss -lnt` e a tela `/lab/` mostrando UUID e dono; criar uma instância **P2** e conferir `nproc` = 2.
-- **Resultado:** Passou em parte.
+- **Reteste pelo Ubuntu com P2 (2026-12-10):** `operador` pediu P2 em `/lab/` → DISPONIVEL em **26,4 s** (outra rodada no mesmo dia: 27,3 s); VM `LAB-operador-4`, UUID `475c98c1-a9b7-4021-aa1c-f120b0c38ee9`, MAC `08:00:27:72:dc:6d`, IP `192.168.100.101`, dono `operador`. Sessão RDP aberta **a partir do Ubuntu** (192.168.100.20, `xfreerdp`). Dentro da VM: `hostname` = `lab-operador-4`, `nproc` = **2**, cerca de 340 MiB visíveis (384 MiB do perfil menos o reservado pelo kernel), porta 3389 ouvindo com a conexão vinda de 192.168.100.20. **Adaptação:** a base é Alpine, que não tem `hostnamectl`, `ss` nem `ip -br`; usados `hostname; nproc; free -h; ip -o address; netstat -lnt`.
+- **Resultado:** Passou.
 
 **T-VDI-02 · Repetir solicitação e exceder cota/capacidade (RF-VDI-02, 06)**
 - **Esperado:** sem VM duplicada nem reserva concorrente acima do limite.
@@ -120,17 +120,20 @@ A numeração segue a tabela da seção 11 do enunciado. A maior parte foi exerc
 
 **T-VDI-03 · Interromper o agente e retomar a tarefa (RF-VDI-06)**
 - **Esperado:** estado reconciliado, recursos parciais tratados e auditoria preservada.
-- **Obtido até agora:** reconciliação manual sem divergência ("0 ajuste(s), 0 VM(s) órfã(s)") com o agente no ar.
-- **Pendente:** parar o agente do Windows logo depois de pedir uma VM, esperar a tarefa falhar ou ficar DESCONHECIDO, religar o agente, acionar Reconciliar (ADMIN) e registrar: estado final da instância, VM parcial adotada ou removida, reserva liberada, eventos `LAB_*` na auditoria.
-- **Resultado:** Pendente.
+- **Obtido em 2026-12-04:** reconciliação manual sem divergência ("0 ajuste(s), 0 VM(s) órfã(s)") com o agente no ar.
+- **1ª rodada (2026-12-10, versão `2d4763f`), falha encontrada:** `admin` pediu P1 e o agente do Windows foi fechado durante a clonagem. A tarefa foi para DESCONHECIDO em 0,6 s, mas o clone parcial `LAB-admin-2` ficou no VirtualBox sem dono no console: o agente só gravava as marcas depois de clonar, então a reconciliação não o reconhecia. O clone foi removido à mão (só ele; base e demais VMs intactas).
+- **Correção (PRs 3 e 4):** o agente grava um diário `operacoes-pendentes.json` **antes** de clonar e, ao voltar, adota os clones `LAB-*` desse diário (também os que ficaram com marcas incompletas); a reconciliação do console liga o clone adotado à instância, marca FALHA, libera a reserva e remove o clone parcial em segundo plano, auditando `LAB_LIMPAR_PARCIAL` como `sistema`.
+- **Reteste (2026-12-10, versão `58aa3cf`):** mesmo procedimento. Agente religado → inventário com `ADOTAR LAB-admin-3`; Reconciliar (ADMIN) → "1 ajuste(s), 0 VM(s) órfã(s)"; instância em FALHA, reserva liberada, clone parcial removido; auditoria com `LAB_RECONCILIAR` e `LAB_LIMPAR_PARCIAL`. O P2 do `operador` continuou no ar o tempo todo.
+- **Observação:** P2 (384 MiB) + P1 (192 MiB) passam do pool de 512 MiB; o roteiro manda desligar o P2 antes deste teste.
+- **Resultado:** Passou após correção.
 
 **T-VDI-04 · Outro usuário tenta acesso; proprietário exclui (RF-VDI-05, 07)**
 - **Esperado:** acesso negado; exclusão controlada preserva a base e as VMs anteriores.
 - **Obtido (`e2e.log`):** `leitor` não vê a instância do `operador`; tentar excluir → 403 "a instância é de outro usuário" com `LAB_EXCLUIR NEGADO`; `admin` vê todas; o dono exclui → "VM LAB-operador-1 e seu disco diferencial removidos" em 3 s.
-- **Pendente:** registrar `VBoxManage list vms` antes e depois da exclusão (base, Debian e Ubuntu continuam).
-- **Resultado:** Passou em parte.
+- **Reteste (2026-12-10):** `leitor` tentou excluir a instância do `operador` → 403; o dono excluiu `LAB-operador-4` em 1,6 a 1,7 s. `VBoxManage list vms` antes e depois (`T-VDI-04-vms-antes.txt` e `-depois.txt`): só a `LAB-*` sumiu; `BASE-LINUX-v1`, Debian e Ubuntu continuaram.
+- **Resultado:** Passou.
 
-**Limites observados:** no roteiro automático as métricas por instância vieram vazias; o agente foi corrigido para configurar a coleta por VM e, com `LAB-admin-1` ligada, o inventário mostrou `cpu_pct` 3,78 e `ram_usada_mib` 228 (medido pelo VirtualBox no host, inclui a sobrecarga da VM). Um único host de 5,7 GB comporta uma instância P1 com folga; duas ao mesmo tempo dependem de fechar programas no Windows.
+**Limites observados:** no roteiro automático as métricas por instância vieram vazias; o agente foi corrigido para configurar a coleta por VM e, com `LAB-admin-1` ligada, o inventário mostrou `cpu_pct` 3,78 e `ram_usada_mib` 228 (medido pelo VirtualBox no host, inclui a sobrecarga da VM). Um único host de 5,7 GB comporta uma instância P1 com folga; duas ao mesmo tempo dependem de fechar programas no Windows. Em 2026-12-10 o agente do Windows parou sozinho uma vez (entre 23:07 e 23:31, causa não identificada) e foi religado; antes da apresentação, conferir se a janela do agente está aberta.
 
 ### T-EXT-01 e T-EXT-02 (Sprint 4)
 **Hipótese:** com um backend lento (+400 ms) o round-robin fixo manda 1/3 das requisições para ele e o p95 passa de 400 ms; o modo adaptativo derruba o peso do lento e traz o p95 para perto do normal. Com 30 % de erros HTTP 500 num backend, o fixo entrega ~10 % de erros e o adaptativo menos de 1 %.
