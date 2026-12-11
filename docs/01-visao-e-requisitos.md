@@ -1,7 +1,6 @@
 # 01 · Visão, requisitos e casos de uso
 
 > Versão do documento: 1.0 · Referência: enunciado "Projeto final – Console integrado e serviços de rede" (seções 2 a 9).
-> Convenção: trechos marcados **`[PREENCHER – Sprint X]`** dependem de sprints em andamento e devem ser completados antes da tag `entrega-final-n2`.
 
 ## 1. Visão
 
@@ -53,11 +52,11 @@ Situação: **Concluído** (implementado e com evidência), **Parcial**, **Pende
 | RF-AUT-01 | Login, logout e indicação do perfil | Alta | Usuário válido entra e vê nome e perfil; senha errada mostra mensagem genérica; logout invalida a sessão e gera evento LOGOUT | Concluído |
 | RF-AUT-02 | Perfis ADMIN, OPERADOR e LEITOR aplicados no backend | Alta | LEITOR que envia POST de escrita recebe 403 e o evento NEGADO aparece na auditoria (T-SEG) | Concluído |
 | RF-AUT-03 | Sessão expirada retorna ao login sem executar a ação | Alta | Requisição de API sem sessão recebe 401 e a ação não é executada | Concluído: 401 nas APIs; expiração por inatividade (30 min) e absoluta (8 h) com a ação pendente descartada (Sprint 2.5) |
-| RF-AUT-04 | Criar usuários e atribuir perfis (só ADMIN) | Alta | Página Usuários acessível só a ADMIN | Concluído (Parte 1) |
+| RF-AUT-04 | Criar usuários e atribuir perfis (só ADMIN) | Alta | Página Usuários acessível só a ADMIN; OPERADOR/LEITOR recebem 403 auditado | Concluído (2026-12-10): `views_usuarios.py` lista, cria com perfil, troca perfil e ativa/desativa; coberto por `console/tests.py` |
 | RF-MON-01 | Métricas CPU, memória, disco, uptime e latência com origem, unidade e horário | Alta | Painel atualiza a cada ≤ 5 s e marca "desatualizado" após 3 ciclos sem resposta | Concluído (Parte 1) |
-| RF-SVC-01 | Iniciar, parar, reiniciar e consultar serviços permitidos | Alta | Confirmação mostra servidor, serviço e consequência; sucesso só se `systemctl is-active` confirmar o estado esperado | Concluído (Sprint 1) |
+| RF-SVC-01 | Iniciar, parar, reiniciar e consultar serviços permitidos | Alta | Confirmação mostra servidor, serviço e consequência; sucesso só se `systemctl is-active` confirmar o estado esperado | Concluído (Sprint 1); estados ativo, inativo, falha e desconhecido distintos e Parar do Apache bloqueado (2026-12-10) |
 | RF-SVC-02 | Alterar uma configuração básica validada por serviço, com cópia e restauração | Alta | Valor fora da faixa é recusado; validador (`sshd -t`, `postfix check`, `doveconf -n`) que falha reverte automaticamente; botão restaurar volta à cópia anterior | Concluído (Sprint 1) |
-| RF-FTP-01 | Upload, listagem, download e remoção pelo backend via FTP | Alta | Arquivo enviado aparece no servidor e o hash SHA-256 do download confere com o original | Concluído (Parte 1) |
+| RF-FTP-01 | Upload, listagem, download e remoção pelo backend via FTP | Alta | Arquivo enviado aparece no servidor e o hash SHA-256 do download confere com o original; nomes fora do diretório permitido são recusados | Concluído (Parte 1); listagem também pelo protocolo FTP, nome validado e auditoria das operações (2026-12-10) |
 | RF-MAIL-01 | Enviar por SMTP, ler por IMAP, salvar cópia em Enviados | Alta | Mensagem identificável enviada, recebida e consultada após nova sessão | Concluído (Parte 1) |
 | RF-SSH-01 | Identificar host, alterar `MaxAuthTries` com validação e confirmar nova conexão | Alta | `sshd -t` antes da aplicação; recuperação do SSH parado pelo agente independente | Concluído (Sprint 1) |
 | RF-AUD-01 | Auditoria persistente de login, logout, consultas explícitas, recusas e alterações | Alta | Cada evento tem usuário, perfil, recurso, ação, instante, resultado e `correlacao_id`; sem senhas/tokens | Concluído |
@@ -89,13 +88,13 @@ Situação: **Concluído** (implementado e com evidência), **Parcial**, **Pende
 ### 2.4 Incremento 3 · Laboratório virtual sob demanda
 | ID | Requisito | Prior. | Critério de aceitação | Situação |
 |---|---|---|---|---|
-| RF-VDI-01 | Catálogo com ao menos uma imagem Linux versionada (`BASE-LINUX-v1`, checksum) e dois perfis | Alta | Catálogo e perfis visíveis no console | Concluído: `BASE-LINUX-v1` (Alpine 3.25 + xrdp), SHA-256 do disco no catálogo, perfis P1 1 vCPU/192 MiB e P2 2 vCPU/384 MiB (T-VDI-01) |
+| RF-VDI-01 | Catálogo com ao menos uma imagem Linux versionada (`BASE-LINUX-v1`, checksum) e dois perfis | Alta | Catálogo e perfis visíveis no console | Concluído: `BASE-LINUX-v1` (Alpine 3.25 + xrdp), SHA-256 do disco no catálogo, perfis P1 1 vCPU/192 MiB e P2 2 vCPU/384 MiB (T-VDI-01). P2 ainda não foi criado num teste |
 | RF-VDI-02 | Admissão com reserva de capacidade em transação e cota por usuário | Alta | Solicitação acima da cota/capacidade é recusada ou aguarda; concorrentes não reservam a mesma capacidade | Concluído: reserva em `transaction.atomic` com trava na linha `LabControle`; cota 1/usuário (409), pool 512 MiB (409), RAM livre do host < 150 MiB (429) (T-VDI-02) |
-| RF-VDI-03 | Provisionamento automático: clone, CPU/RAM, MAC novo, hostname próprio, início headless | Alta | VM com UUID e proprietário próprios; `hostnamectl`, `nproc`, `free -h` conferem com o perfil | Concluído: clone linkado do snapshot `v1`, `modifyvm --cpus/--memory/--macaddress1 auto`, hostname `lab-<usuario>-<n>` via DMI, `startvm --type headless` (T-VDI-02) |
-| RF-VDI-04 | Validação de prontidão do desktop remoto antes de liberar acesso | Alta | Dados de conexão só aparecem após teste da porta RDP | Concluído: handshake RDP (X.224) na porta 3389 antes de mostrar IP/usuário/senha (T-VDI-02) |
-| RF-VDI-05 | Iniciar, desligar e excluir instâncias do projeto | Alta | Exclusão confere proprietário e UUID; nunca remove a base nem VMs existentes | Concluído: agente recusa VM sem prefixo `LAB-`, sem marca `N2LAB` ou de outro dono; base e Debian/Ubuntu protegidas (T-VDI-03) |
-| RF-VDI-06 | Idempotência e recuperação de provisionamento incompleto | Alta | Repetir solicitação não gera clone duplicado; após queda do agente o estado é reconciliado | Concluído: `tarefa_id` repetido devolve a mesma tarefa; clone marcado com `operacao_id` é adotado na reconciliação; falha limpa o clone parcial e libera a reserva (T-VDI-02, T-VDI-04) |
-| RF-VDI-07 | Autorização por proprietário e auditoria | Alta | Outro usuário recebe acesso negado | Concluído: dono ou ADMIN; outro usuário recebe 403 e evento NEGADO na auditoria (T-VDI-03) |
+| RF-VDI-03 | Provisionamento automático: clone, CPU/RAM, MAC novo, hostname próprio, início headless | Alta | VM com UUID e proprietário próprios; `hostnamectl`, `nproc`, `free -h` conferem com o perfil | Concluído: clone linkado do snapshot `v1`, `modifyvm --cpus/--memory/--macaddress1 auto`, hostname `lab-<usuario>-<n>` via DMI, `startvm --type headless` (T-VDI-01) |
+| RF-VDI-04 | Validação de prontidão do desktop remoto antes de liberar acesso | Alta | Dados de conexão só aparecem após teste da porta RDP | Concluído: handshake RDP (X.224) na porta 3389 antes de mostrar IP/usuário/senha (T-VDI-01) |
+| RF-VDI-05 | Iniciar, desligar e excluir instâncias do projeto | Alta | Exclusão confere proprietário e UUID; nunca remove a base nem VMs existentes | Concluído: agente recusa VM sem prefixo `LAB-`, sem marca `N2LAB` ou de outro dono; base e Debian/Ubuntu protegidas (T-VDI-04; falta registrar `VBoxManage list vms` antes e depois) |
+| RF-VDI-06 | Idempotência e recuperação de provisionamento incompleto | Alta | Repetir solicitação não gera clone duplicado; após queda do agente o estado é reconciliado | Implementado: `tarefa_id` repetido devolve a mesma tarefa (T-VDI-02); clone marcado com `operacao_id` é adotado na reconciliação; falha limpa o clone parcial e libera a reserva. **Evidência da queda do agente pendente (T-VDI-03)** |
+| RF-VDI-07 | Autorização por proprietário e auditoria | Alta | Outro usuário recebe acesso negado | Concluído: dono ou ADMIN; outro usuário recebe 403 e evento NEGADO na auditoria (T-VDI-04) |
 | RF-VDI-08 | Indicadores reais do host e das instâncias, separando atribuído de medido | Média | Painel mostra origem e intervalo da coleta | Concluído: painel separa "atribuído" (banco) de "medido" (GlobalMemoryStatusEx e `VBoxManage metrics`), com origem e intervalo de 5 s (T-VDI-01) |
 
 ### 2.5 Incremento 4 · Balanceamento adaptativo (opção 11)

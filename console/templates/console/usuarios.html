@@ -196,114 +196,100 @@
 {% block n2_h1 %}Gerenciamento de usuários{% endblock %}
 {% block n2_sub %}Administração • Controle de acesso{% endblock %}
 {% block n2_conteudo %}
-<section class="usuarios-resumo">
+{% if negado %}
+    <section class="panel" role="alert">
+        <div class="panel-header"><h3>Acesso negado</h3></div>
+        <p style="padding:16px">A gestão de usuários é exclusiva do perfil ADMIN. Seu perfil: <strong>{{ perfil }}</strong>. A tentativa foi registrada na auditoria.</p>
+    </section>
+{% else %}
+    {% if messages %}
+    <div role="status" aria-live="polite" style="margin-bottom:16px">
+        {% for m in messages %}
+        <p class="msg-{{ m.tags }}" style="padding:10px 14px;border-radius:8px;margin:0 0 8px;background:{% if m.tags == 'error' %}#fee2e2;color:#991b1b{% else %}#dcfce7;color:#166534{% endif %}">
+            <strong>{% if m.tags == 'error' %}Falha:{% else %}Concluído:{% endif %}</strong> {{ m }}
+        </p>
+        {% endfor %}
+    </div>
+    {% endif %}
 
-        <div class="resumo-card">
-            <span>Total de usuários</span>
-            <strong>{{ total_usuarios }}</strong>
-        </div>
+    <section class="usuarios-resumo">
+        <div class="resumo-card"><span>Total de usuários</span><strong>{{ total_usuarios }}</strong></div>
+        <div class="resumo-card"><span>Usuários ativos</span><strong>{{ usuarios_ativos }}</strong></div>
+        <div class="resumo-card"><span>Usuários inativos</span><strong>{{ usuarios_inativos }}</strong></div>
+    </section>
 
-        <div class="resumo-card">
-            <span>Usuários ativos</span>
-            <strong>{{ usuarios_ativos }}</strong>
-        </div>
-
-        <div class="resumo-card">
-            <span>Usuários inativos</span>
-            <strong>{{ usuarios_inativos }}</strong>
-        </div>
-
+    <section class="panel" style="margin-bottom:22px">
+        <div class="panel-header"><h3>Novo usuário</h3><span>A senha é guardada só como hash</span></div>
+        <form method="post" style="display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;padding:16px">
+            {% csrf_token %}
+            <input type="hidden" name="acao" value="criar">
+            <label>Usuário<br><input name="username" required minlength="3" maxlength="31" pattern="[a-z][a-z0-9_.\-]{2,30}" autocomplete="off"></label>
+            <label>E-mail (opcional)<br><input name="email" type="email" maxlength="150"></label>
+            <label>Senha inicial<br><input name="senha" type="password" required minlength="8" autocomplete="new-password"></label>
+            <label>Perfil<br>
+                <select name="perfil" required>
+                    {% for p in perfis %}<option value="{{ p }}"{% if p == "LEITOR" %} selected{% endif %}>{{ p }}</option>{% endfor %}
+                </select>
+            </label>
+            <button type="submit">Criar usuário</button>
+        </form>
     </section>
 
     <section class="panel">
-
-        <div class="panel-header">
-            <h3>Contas do sistema</h3>
-            <span>Perfis e situação</span>
-        </div>
-
+        <div class="panel-header"><h3>Contas do sistema</h3><span>Perfis e situação</span></div>
         <div class="usuarios-tabela-wrapper">
-
             <table class="usuarios-tabela">
-
+                <caption class="sr-only" style="position:absolute;left:-9999px">Usuários do console, perfil e situação</caption>
                 <thead>
-                    <tr>
-                        <th>Usuário</th>
-                        <th>E-mail</th>
-                        <th>Perfil de acesso</th>
-                        <th>Situação</th>
-                    </tr>
+                    <tr><th scope="col">Usuário</th><th scope="col">E-mail</th><th scope="col">Perfil de acesso</th><th scope="col">Situação</th><th scope="col">Ações</th></tr>
                 </thead>
-
                 <tbody>
-
                     {% for usuario in usuarios %}
-
                     <tr>
                         <td>
                             <div class="usuario-identidade">
-                                <div class="usuario-avatar">
-                                    {{ usuario.username|first|upper }}
-                                </div>
-
-                                <span class="usuario-nome">
-                                    {{ usuario.username }}
-                                </span>
+                                <div class="usuario-avatar" aria-hidden="true">{{ usuario.username|first|upper }}</div>
+                                <span class="usuario-nome">{{ usuario.username }}</span>
                             </div>
                         </td>
-
+                        <td>{{ usuario.email|default:"Não informado" }}</td>
                         <td>
-                            {{ usuario.email|default:"Não informado" }}
+                            <span class="perfil-tag perfil-{{ usuario.perfil_console|lower }}">{{ usuario.perfil_console }}</span>
+                            {% if usuario.is_superuser %}<span class="perfil-tag perfil-superuser">SUPERUSER</span>{% endif %}
                         </td>
-
                         <td>
-                            {% for grupo in usuario.groups.all %}
-                                <span class="perfil-tag perfil-{{ grupo.name|lower }}">
-                                    {{ grupo.name }}
-                                </span>
-                            {% empty %}
-                                <span class="perfil-tag perfil-leitor">
-                                    Sem perfil
-                                </span>
-                            {% endfor %}
-
-                            {% if usuario.is_superuser %}
-                                <span class="perfil-tag perfil-superuser">
-                                    SUPERUSER
-                                </span>
-                            {% endif %}
+                            {% if usuario.is_active %}<span class="status-tag status-ativo">● Ativo</span>
+                            {% else %}<span class="status-tag status-inativo">● Inativo</span>{% endif %}
                         </td>
-
                         <td>
-                            {% if usuario.is_active %}
-                                <span class="status-tag status-ativo">
-                                    ● Ativo
-                                </span>
+                            {% if usuario.pk != request.user.pk and not usuario.is_superuser %}
+                            <form method="post" style="display:inline-flex;gap:6px;align-items:center">
+                                {% csrf_token %}
+                                <input type="hidden" name="acao" value="perfil"><input type="hidden" name="id" value="{{ usuario.pk }}">
+                                <label class="sr-only" style="position:absolute;left:-9999px" for="perfil-{{ usuario.pk }}">Perfil de {{ usuario.username }}</label>
+                                <select id="perfil-{{ usuario.pk }}" name="perfil">
+                                    {% for p in perfis %}<option value="{{ p }}"{% if p == usuario.perfil_console %} selected{% endif %}>{{ p }}</option>{% endfor %}
+                                </select>
+                                <button type="submit">Alterar perfil</button>
+                            </form>
+                            <form method="post" style="display:inline" onsubmit="return confirm('{% if usuario.is_active %}Desativar{% else %}Reativar{% endif %} a conta {{ usuario.username|escapejs }}? {% if usuario.is_active %}Ela não conseguirá mais entrar no console.{% endif %}')">
+                                {% csrf_token %}
+                                <input type="hidden" name="id" value="{{ usuario.pk }}">
+                                <input type="hidden" name="acao" value="{% if usuario.is_active %}desativar{% else %}ativar{% endif %}">
+                                <button type="submit">{% if usuario.is_active %}Desativar{% else %}Reativar{% endif %}</button>
+                            </form>
                             {% else %}
-                                <span class="status-tag status-inativo">
-                                    ● Inativo
-                                </span>
+                            <small style="color:#64748b">{% if usuario.pk == request.user.pk %}Sua conta{% else %}Gerido pelo terminal{% endif %}</small>
                             {% endif %}
                         </td>
                     </tr>
-
                     {% empty %}
-
-                    <tr>
-                        <td colspan="4" class="sem-registros">
-                            Nenhum usuário cadastrado.
-                        </td>
-                    </tr>
-
+                    <tr><td colspan="5">Nenhum usuário cadastrado.</td></tr>
                     {% endfor %}
-
                 </tbody>
-
             </table>
         </div>
     </section>
-
+{% endif %}
 {% endblock %}
-{% block n2_scripts %}
-
-{% endblock %}
+{% block n2_scripts %}{% endblock %}

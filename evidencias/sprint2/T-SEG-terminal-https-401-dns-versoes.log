@@ -19,10 +19,10 @@ Last-Modified: Wed, 21 Oct 2026 14:06:59 GMT
 Set-Cookie: csrftoken=<omitido>; expires=Sat, 04 Dec 2027 02:56:39 GMT; HttpOnly; Max-Age=31449600; Path=/; SameSite=Lax; Secure
 
 ===== API sem sessão (pelo Apache) -> 401 =====
-{"sucesso": false, "erro": "Autenticação necessária."}  HTTP 401
+{"sucesso": false, "erro": "Autentica\u00e7\u00e3o necess\u00e1ria."}  HTTP 401
 
 ===== console-agent (127.0.0.1:9001) com token errado -> 401 =====
-{"sucesso": false, "erro": "Token inválido."}  HTTP 401
+{"sucesso": false, "erro": "Token inv\u00e1lido."}  HTTP 401
 
 ===== agente do laboratório (Windows, 10.0.2.2:9101) com token errado -> 401 =====
 {"sucesso":false,"erro":"Token inválido."}  HTTP 401

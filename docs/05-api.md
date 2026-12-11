@@ -6,9 +6,9 @@ Duas camadas: **API do console** (navegador → Django) e **API do agente** (Dja
 
 | Item | API do console | API do agente |
 |---|---|---|
-| Base | `http://192.168.100.10:8080` (até 2.5) · `https://console.empresa.test` (após 2.5) | `http://127.0.0.1:9001` (só loopback) |
-| Autenticação | Cookie de sessão Django; POST exige cabeçalho `X-CSRFToken` | Cabeçalho `X-Agent-Token` (64 hex), comparado com `hmac.compare_digest` |
-| Autorização | Perfil verificado a cada requisição (ver [matriz](04-arquitetura-e-dados.md#5-matriz-de-permissões-aplicada-no-backend-e-quando-cabe-no-agente)) | Listas permitidas de serviço, ação, operação e campos |
+| Base | `https://console.empresa.test` (ou `https://192.168.100.10`) | `http://127.0.0.1:9001` (só loopback) |
+| Autenticação | Cookie de sessão Django; POST exige cabeçalho `X-CSRFToken` | Cabeçalho `X-Agent-Token` (64 hex), comparado com `hmac.compare_digest`; `X-Console-Usuario` e `X-Console-Perfil` dizem quem pediu |
+| Autorização | Perfil verificado a cada requisição (ver [matriz](04-arquitetura-e-dados.md#5-matriz-de-permissões-aplicada-no-backend-e-quando-cabe-no-agente)) | Listas permitidas de serviço, ação, operação e campos; matriz de perfis reaplicada (`autorizacao.py`, 403 `negado_pelo_agente`) |
 | Formato de entrada | Leitura: `GET` com query string. Escrita: `POST` `multipart/form-data` ou `x-www-form-urlencoded` | `POST` com corpo JSON, máximo 10 000 bytes |
 | Timeout | — | Chamada do Django: 15 s (serviços/config) e 30 s (DNS/DHCP); comandos internos 15–30 s |
 | Idempotência | `tarefa_id` (UUID gerado pelo navegador) nas escritas DNS/DHCP | Escritas serializadas por `threading.Lock` |

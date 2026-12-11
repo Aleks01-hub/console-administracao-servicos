@@ -39,6 +39,9 @@ CONFIG_MAP = {
 }
 BACKUP_SUFIXO = ".console-n2.bak"
 
+# Autorização também no executor: ver autorizacao.py (matriz da seção 7 reaplicada no agente).
+from autorizacao import autorizar  # noqa: E402
+
 
 def run(args, timeout=20):
     try:
@@ -202,6 +205,12 @@ class Handler(BaseHTTPRequestHandler):
             p = json.loads(self.rfile.read(n) or b"{}")
         except ValueError:
             return self._resp(400, {"sucesso": False, "erro": "JSON inválido."})
+        usuario = self.headers.get("X-Console-Usuario", "-")[:150]
+        perfil = self.headers.get("X-Console-Perfil", "LEITOR").strip().upper()
+        recusa = autorizar(self.path, p, perfil)
+        if recusa:
+            sys.stderr.write(f"NEGADO usuario={usuario} perfil={perfil} rota={self.path}: {recusa}\n")
+            return self._resp(403, {"sucesso": False, "erro": recusa, "negado_pelo_agente": True})
         try:
             if self.path == "/service":
                 code, d = tratar_service(p)
@@ -221,19 +230,15 @@ class Handler(BaseHTTPRequestHandler):
 
 
 
-# ---- Sprint 2.5: o Apache hospeda o console (HTTPS). Parar o apache2 pelo painel
-# arma antes um timer do systemd que o religa em 90 s (recuperação local verificável).
+# ---- O Apache hospeda o console (HTTPS). Parar o apache2 pelo painel derrubaria o próprio painel,
+# e o religamento automático de 90 s (systemd-run) falhou no teste de 2026-12-04. Por isso o agente
+# recusa "stop" do apache2; iniciar e reiniciar continuam permitidos. Contingência: console da VM.
 _tratar_service_original = tratar_service
 def tratar_service(p):
     if str(p.get("servico", "")).strip() == "apache2" and str(p.get("acao", "")).strip() == "stop":
-        unidade = "console-n2-religa-apache-" + time.strftime("%Y%m%d%H%M%S")
-        rc, out = run(["systemd-run", "--unit", unidade, "--on-active=90", "--timer-property=AccuracySec=1s",
-                       "/usr/bin/systemctl", "start", "apache2"])
-        if rc != 0:
-            return 409, {"sucesso": False, "erro": "Recuperação do Apache não pôde ser armada; parada recusada. " + out[:200]}
-        code, d = _tratar_service_original(p)
-        d["recuperacao"] = f"Apache hospeda o console: ele será religado automaticamente em 90 s ({unidade}.timer)."
-        return code, d
+        return 409, {"sucesso": False,
+                     "erro": "O Apache hospeda o console e não pode ser parado pelo painel. "
+                             "Use Reiniciar ou, se precisar pará-lo, o console da VM."}
     return _tratar_service_original(p)
 # ---- fim Sprint 2.5 ----
 

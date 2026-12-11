@@ -66,7 +66,7 @@ console-n2/
 
 | Conta | Onde | Executa | Privilégio |
 |---|---|---|---|
-| `aleks` | Debian | Django (runserver → gunicorn na 2.5) | Sem root; lê o token |
+| `aleks` | Debian | Django via gunicorn (`console-n2.service`, 127.0.0.1:8001) atrás do Apache | Sem root; lê o token |
 | `root` | Debian | `console-agent` | Necessário para systemctl e arquivos de `/etc`; restrito a 127.0.0.1 e listas |
 | `bind` | Debian | `named` | Do pacote |
 | `_kea` | Debian | `kea-dhcp4`; também o `kea-dhcp4 -t` chamado pelo agente (`runuser -u _kea`) | Do pacote |
