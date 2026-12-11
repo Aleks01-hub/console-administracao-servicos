@@ -22,7 +22,7 @@ A empresa fictícia `empresa.test` mantém serviços de arquivos (FTP), correio 
 | **DNS** (incremento 1) | BIND 9, zona `empresa.test` + reversa, CRUD de registros validado, versões, restauração, consulta e logs | Concluído (Sprint 2) |
 | **DHCP** (incremento 2) | Kea DHCPv4 só na rede interna, concessões reais, CRUD de reservas validado, versões e restauração | Concluído (Sprint 2) |
 | **HTTPS no painel** | Apache como proxy reverso + gunicorn, cookies seguros, expiração de sessão, limite de login | Concluído (Sprint 2.5) |
-| **Laboratório virtual** (incremento 3) | Agente VBoxManage no host, catálogo, perfis, cotas, clonagem de `BASE-LINUX-v1`, RDP | Concluído (Sprint 3, 2026-12-04): teste 21/21 e sessão RDP conferida; evidência de T-VDI-03 (queda do agente) e RDP pelo Ubuntu a completar |
+| **Laboratório virtual** (incremento 3) | Agente VBoxManage no host, catálogo, perfis, cotas, clonagem de `BASE-LINUX-v1`, RDP | Concluído (Sprint 3, 2026-12-04): teste 21/21 e sessão RDP conferida; T-VDI-01 a 04 repetidos em 2026-12-10 com RDP pelo Ubuntu, P2 e queda do agente (T-VDI-03) |
 | **Balanceamento adaptativo** (incremento 4, opção 11) | HAProxy com pesos ajustados por latência/falha + experimento de carga | Concluído (Sprint 4): p95 415 → 120 ms com backend lento; erros 8,83 → 0,87 % |
 
 ## Arquitetura resumida
@@ -64,7 +64,7 @@ O agente, o BIND e o Kea têm instalação própria descrita em [docs/08-implant
 ## Testes
 
 ```bash
-DJANGO_SECRET_KEY=teste python manage.py test console              # 24 testes automatizados, sem as VMs
+DJANGO_SECRET_KEY=teste python manage.py test console              # 25 testes automatizados, sem as VMs
 CONSOLE_HTTPS=1 python manage.py shell < tests/teste_lab_e2e.py   # no Debian: laboratório ponta a ponta (21 verificações)
 ```
 

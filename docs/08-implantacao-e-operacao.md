@@ -185,13 +185,13 @@ No painel: aba Logs de DNS e DHCP (até 200 linhas) e página Auditoria.
 ### 4.6 Repetir os testes
 **Testes automatizados (qualquer máquina com o Django, sem as VMs):**
 ```bash
-DJANGO_SECRET_KEY=teste python manage.py test console      # 24 testes
+DJANGO_SECRET_KEY=teste python manage.py test console      # 25 testes
 ```
 
-**Laboratório virtual, pendências de evidência (T-VDI-01, 03 e 04).** Antes: Windows com o agente ligado (`infra/lab-agent`, `.\iniciar-agente.ps1`), Debian e Ubuntu ligados, nenhuma VM `LAB-*`. Salvar cada saída em `evidencias/sprint3/`.
+**Laboratório virtual (T-VDI-01, 03 e 04; executado em 2026-12-10).** Antes: Windows com o agente ligado (`infra/lab-agent`, `.\iniciar-agente.ps1`), Debian e Ubuntu ligados, nenhuma VM `LAB-*`. Salvar cada saída em `evidencias/sprint3/`.
 1. *T-VDI-04, antes:* no PowerShell do Windows, `VBoxManage list vms > vms-antes.txt`.
-2. *T-VDI-01 pelo Ubuntu:* no navegador do Ubuntu, `operador` pede **P2** em `/lab/`; anotar UUID, dono e tempo até "Disponível". No Ubuntu, abrir o RDP para o IP mostrado (Remmina ou `xfreerdp /v:<ip>`), e no terminal da VM: `hostnamectl; nproc; free -h; ip -br address; ss -lnt`. Print com a tela `/lab/` e a sessão lado a lado. Esperado: `nproc` = 2, hostname `lab-operador-<n>`, porta 3389 ouvindo.
-3. *T-VDI-03:* com o P2 ainda no ar, como `admin`, pedir um P1 e, **assim que aparecer "Em criação"**, fechar o agente no Windows (Ctrl+C na janela ou `Stop-Process` do `node`). Esperar a tarefa ir para FALHA ou DESCONHECIDO (print). Religar o agente, clicar **Reconciliar** (ADMIN) e registrar: mensagem da reconciliação, estado final da instância, se o clone parcial foi adotado ou removido, `VBoxManage list vms` e a auditoria filtrada por `laboratorio`.
+2. *T-VDI-01 pelo Ubuntu:* no navegador do Ubuntu, `operador` pede **P2** em `/lab/`; anotar UUID, dono e tempo até "Disponível". No Ubuntu, abrir o RDP para o IP mostrado (Remmina ou `xfreerdp /v:<ip>`), e no terminal da VM: `hostname; nproc; free -h; ip -o address; netstat -lnt` (a base é Alpine: não tem `hostnamectl`, `ss` nem `ip -br`). Com 1024 MiB o Ubuntu travou ao abrir o RDP; use 1536 MiB. Print com a tela `/lab/` e a sessão lado a lado. Esperado: `nproc` = 2, hostname `lab-operador-<n>`, porta 3389 ouvindo.
+3. *T-VDI-03:* **desligue o P2 antes** (P2 384 MiB + P1 192 MiB passa do pool de 512 MiB e o pedido seria recusado por capacidade); como `admin`, pedir um P1 e, **assim que aparecer "Em criação"**, fechar o agente no Windows (Ctrl+C na janela ou `Stop-Process` do `node`). Esperar a tarefa ir para FALHA ou DESCONHECIDO (print). Religar o agente, clicar **Reconciliar** (ADMIN) e registrar: mensagem da reconciliação, estado final da instância, se o clone parcial foi adotado ou removido, `VBoxManage list vms` e a auditoria filtrada por `laboratorio`.
 4. *T-VDI-04, depois:* `operador` exclui a própria instância; `VBoxManage list vms > vms-depois.txt`. Esperado: só a `LAB-*` sumiu; `BASE-LINUX-v1`, Debian e Ubuntu continuam.
 
 Seguir [07 · Testes](07-testes.md); scripts de evidência: `tests/teste_lab_e2e.py`, `tests/evidencias_painel.py` e `tests/evidencias_terminal.sh` (rodam no Debian sem senha; saídas em `evidencias/`).
@@ -199,7 +199,7 @@ Seguir [07 · Testes](07-testes.md); scripts de evidência: `tests/teste_lab_e2e
 ## 5. Evidência de reprodução (T-DEP, 2026-12-07)
 | Item | Validado em diretório limpo? | Observação |
 |---|---|---|
-| Clone, venv, dependências, migrate | Sim | Clone limpo, Python 3.13, `pip install -r requirements.txt`, `.env` do exemplo, 2 migrações, grupos, `check` sem erros, 7/7 testes na época (24 desde 2026-12-10), `/login/` 200, `/` 302, API sem sessão 401 |
+| Clone, venv, dependências, migrate | Sim | Clone limpo, Python 3.13, `pip install -r requirements.txt`, `.env` do exemplo, 2 migrações, grupos, `check` sem erros, 7/7 testes na época (25 desde 2026-12-10), `/login/` 200, `/` 302, API sem sessão 401 |
 | Agente e unidade systemd | Não | Arquivos em `infra/console-agent/` e `infra/systemd/`; em uso no Debian desde a Sprint 1 |
 | BIND e Kea a partir de `infra/` | Não | Modelos em `infra/bind/` e `infra/kea/` (acrescentados em 2026-12-07 depois que o T-DEP achou os caminhos faltando); aplicados no Debian na Sprint 2 |
 | HTTPS | Não | Instalador `infra/instaladores/instalar_seguranca.sh`, aplicado na Sprint 2.5 (log em `evidencias/sprint25/`) |
