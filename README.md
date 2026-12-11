@@ -72,6 +72,8 @@ Plano, resultados e evidências: [docs/07-testes.md](docs/07-testes.md) e pasta 
 
 ## Documentação
 
+> **Documento final (PDF):** [Documentação Final · Inicialização e Operação dos Servidores](docs/documentacao-final/DOCUMENTACAO_FINAL_SERVIDORES.pdf), com todas as etapas de início dos servidores, da N1 à Sprint 4 (fonte em Markdown na mesma pasta).
+
 | Documento | Conteúdo |
 |---|---|
 | [01 · Visão e requisitos](docs/01-visao-e-requisitos.md) | Problema, escopo, restrições, RF/RNF com critério de aceitação, casos de uso |
