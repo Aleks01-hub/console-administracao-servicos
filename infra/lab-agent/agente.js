@@ -34,6 +34,12 @@ const VBOX = process.env.VBOXMANAGE || "C:\\Program Files\\Oracle\\VirtualBox\\V
 const ARQ_TOKEN = path.join(DIR, "token.key");
 const ARQ_CATALOGO = path.join(DIR, "catalogo.json");
 const ARQ_LOG = path.join(DIR, "agente.log");
+// Diário de clonagens em andamento: gravado ANTES do clonevm. Se o agente cair durante a clonagem,
+// o VBoxManage pode terminar sozinho e deixar um clone sem as marcas n2lab/*; no próximo início
+// (ou inventário) o agente reconhece esse clone pelo nome + diário e aplica as marcas da operação,
+// para o console adotá-lo pela operacao_id (T-VDI-03, seção 8.3.1 passo 9).
+const ARQ_PENDENTES = path.join(DIR, "operacoes-pendentes.json");
+const PENDENTE_EXPIRA_MS = 15 * 60 * 1000;
 const PROJETO = "N2LAB";
 const RE_NOME = /^LAB-[a-z0-9]{1,12}-[0-9]{1,3}$/;
 const RE_HOST = /^lab-[a-z0-9]{1,12}-[0-9]{1,3}$/;
@@ -180,8 +186,63 @@ async function medirVms(vms) {
   return r;
 }
 
+// ------------------------------------------------------------------ diário de clonagens
+function lerPendentes() {
+  try { return JSON.parse(fs.readFileSync(ARQ_PENDENTES, "utf8")); } catch (_) { return {}; }
+}
+function gravarPendentes(p) {
+  fs.writeFileSync(ARQ_PENDENTES, JSON.stringify(p, null, 2));
+}
+function registrarPendente(nome, marcas) {
+  const p = lerPendentes(); p[nome] = { ...marcas, registrado_em: Date.now() }; gravarPendentes(p);
+}
+function removerPendente(nome) {
+  const p = lerPendentes(); if (p[nome]) { delete p[nome]; gravarPendentes(p); }
+}
+
+async function aplicarMarcas(id, marcas) {
+  for (const [k, v] of Object.entries(marcas)) await vbox(["setextradata", id, `n2lab/${k}`, v], 15000);
+}
+
+// Clones que terminaram depois de uma queda do agente: aplica as marcas guardadas no diário.
+// Só toca VMs LAB-* com o nome exato do diário e sem marca de projeto (nunca a base nem outras VMs).
+let adotando = false;
+async function adotarPendentes() {
+  if (adotando) return [];
+  adotando = true;
+  const adotadas = [];
+  try {
+    const p = lerPendentes();
+    const nomes = Object.keys(p);
+    if (!nomes.length) return adotadas;
+    const todas = await listarVms();
+    for (const nome of nomes) {
+      const e = p[nome];
+      const vm = todas.find((v) => v.nome === nome);
+      if (!vm) {
+        if (Date.now() - (e.registrado_em || 0) > PENDENTE_EXPIRA_MS) { delete p[nome]; log(`PENDENTE expirado ${nome} op=${e.operacao_id} (clone não existe)`); }
+        continue;
+      }
+      if (!RE_NOME.test(nome) || VMS_PROTEGIDAS.has(nome)) { delete p[nome]; continue; }
+      const i = await infoVm(vm.uuid);
+      if (i && !i.marca.projeto) {
+        const { registrado_em, ...marcas } = e;
+        await aplicarMarcas(vm.uuid, { ...marcas, adotada_em: new Date().toISOString() });
+        log(`ADOTAR ${nome} uuid=${vm.uuid} op=${e.operacao_id} (clone terminado sem o agente)`);
+        adotadas.push({ nome, uuid: vm.uuid, operacao_id: e.operacao_id });
+      }
+      delete p[nome];
+    }
+    gravarPendentes(p);
+  } finally {
+    adotando = false;
+  }
+  return adotadas;
+}
+
 // ------------------------------------------------------------------ operações
 async function opInventario() {
+  const adotadas = await adotarPendentes();
   const vms = await vmsDoLab();
   const medidas = await medirVms(vms);
   vms.forEach((v) => { v.medido = medidas[v.uuid] || null; });
@@ -189,7 +250,7 @@ async function opInventario() {
   const ligadas = (await vbox(["list", "runningvms"], 15000)).saida;
   const outras = todas.filter((v) => !v.nome.startsWith("LAB-") && !v.nome.startsWith("BASE-"))
     .map((v) => ({ nome: v.nome, ligada: ligadas.includes(v.uuid) }));
-  return { sucesso: true, host: medirHost(), instancias: vms, outras_vms: outras };
+  return { sucesso: true, host: medirHost(), instancias: vms, outras_vms: outras, adotadas };
 }
 
 async function opClonar(d) {
@@ -200,6 +261,7 @@ async function opClonar(d) {
   if (!RE_OPID.test(d.operacao_id || "")) throw erro(400, "operacao_id inválido.");
   if (!RE_DONO.test(d.proprietario || "")) throw erro(400, "Proprietário inválido.");
 
+  await adotarPendentes();   // um clone desta operação pode ter terminado com o agente fora do ar
   // Idempotência: mesma operação devolve a VM já criada; nome ocupado por outra operação é conflito.
   const existentes = await listarVms();
   const mesmoNome = existentes.find((v) => v.nome === d.nome);
@@ -213,11 +275,16 @@ async function opClonar(d) {
   if (base.estado !== "poweroff" && base.estado !== "saved" && base.estado !== "aborted")
     throw erro(409, "A VM base precisa estar desligada.");
 
+  const marcas = { projeto: PROJETO, proprietario: d.proprietario, operacao_id: d.operacao_id, imagem: img.id, criada_em: new Date().toISOString() };
+  registrarPendente(d.nome, marcas);
   const c = await vbox(["clonevm", img.vm, "--snapshot", img.snapshot, "--options", "link",
     "--name", d.nome, "--groups", "/N2-Laboratorio", "--register"], 120000);
-  if (!c.ok) throw erro(500, "clonevm falhou: " + c.erro.slice(0, 300));
-  const marcas = { projeto: PROJETO, proprietario: d.proprietario, operacao_id: d.operacao_id, imagem: img.id, criada_em: new Date().toISOString() };
-  for (const [k, v] of Object.entries(marcas)) await vbox(["setextradata", d.nome, `n2lab/${k}`, v], 15000);
+  if (!c.ok) {
+    if (!(await listarVms()).some((v) => v.nome === d.nome)) removerPendente(d.nome);
+    throw erro(500, "clonevm falhou: " + c.erro.slice(0, 300));
+  }
+  await aplicarMarcas(d.nome, marcas);
+  removerPendente(d.nome);
   const i = await infoVm(d.nome);
   log(`CLONAR ${d.nome} uuid=${i && i.uuid} dono=${d.proprietario} op=${d.operacao_id}`);
   return { sucesso: true, mensagem: `Clone linkado ${d.nome} criado a partir de ${img.id}.`, vm: i };
@@ -351,4 +418,8 @@ const servidor = http.createServer((req, res) => {
   });
 });
 
-servidor.listen(PORTA, HOST, () => log(`agente-vbox ouvindo em http://${HOST}:${PORTA} (VBoxManage: ${VBOX})`));
+servidor.listen(PORTA, HOST, () => {
+  log(`agente-vbox ouvindo em http://${HOST}:${PORTA} (VBoxManage: ${VBOX})`);
+  // Ao subir depois de uma queda, marca os clones que terminaram enquanto o agente estava fora.
+  adotarPendentes().catch((e) => log(`ERRO adotarPendentes ${e.message}`));
+});

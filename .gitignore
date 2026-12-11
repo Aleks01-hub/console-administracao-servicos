@@ -27,3 +27,5 @@ backups/
 # Instalador gerado com o token do agente embutido (gerar com node infra/instaladores/montar_instalador.js)
 instalar_sprint3.sh
 .cache_seguranca/
+operacoes-pendentes.json
+agente.log

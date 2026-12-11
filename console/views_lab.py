@@ -250,6 +250,24 @@ def _limpar_parcial(inst):
                                         "proprietario": _usuario_curto_nome(inst.proprietario)}, timeout=150)
 
 
+def _remover_clone_parcial(inst_id):
+    """Remove o clone adotado de uma criação interrompida e deixa a instância em FALHA (reserva já liberada)."""
+    inst = LabInstancia.objects.get(id=inst_id)
+    code, r = chamar_agente_vbox("/excluir", {"uuid": inst.vm_uuid, "nome": inst.nome,
+                                              "proprietario": _usuario_curto_nome(inst.proprietario)}, timeout=150)
+    if r.get("sucesso") or code == 404:
+        _atualizar(inst_id, estado="FALHA", reserva_ativa=False, ip=None,
+                   mensagem="Criação interrompida; clone parcial removido pela reconciliação. Solicite de novo.")
+        registrar_auditoria(None, RECURSO, "LAB_LIMPAR_PARCIAL", "SUCESSO",
+                            f"instancia={inst.nome} uuid={inst.vm_uuid}", correlacao_id=inst.operacao_id)
+    else:
+        _atualizar(inst_id, estado="FALHA", reserva_ativa=False,
+                   mensagem=("Criação interrompida; não foi possível remover o clone parcial: " + r.get("erro", ""))[:500])
+        registrar_auditoria(None, RECURSO, "LAB_LIMPAR_PARCIAL", "FALHA",
+                            f"instancia={inst.nome} uuid={inst.vm_uuid} | {r.get('erro', '')}"[:900],
+                            correlacao_id=inst.operacao_id)
+
+
 def _usuario_curto_nome(username):
     return RE_USUARIO.sub("", username.lower())[:12] or "u"
 
@@ -353,6 +371,15 @@ def reconciliar(forcar=False):
         vm = vms.get(i.vm_uuid) if i.vm_uuid else por_op.get(str(i.operacao_id))
         travada = i.estado in LabInstancia.TRANSITORIOS and i.atualizada_em < parado_ha
         if i.estado == "FALHA" and not vm:
+            continue
+        if vm and not i.vm_uuid and (i.estado in ("DESCONHECIDO", "FALHA") or travada):
+            # Clone de uma criação interrompida (ex.: agente caiu durante o clonevm e o agente o
+            # marcou pelo diário ao voltar). Nunca foi configurado: adota pela operacao_id e remove
+            # só esse clone, liberando a reserva (seção 8.3.1, passo 9).
+            _atualizar(i.id, vm_uuid=vm["uuid"], mac=vm["mac"], estado="EM_EXCLUSAO", reserva_ativa=False,
+                       mensagem="Reconciliação: criação interrompida; removendo o clone parcial desta operação.")
+            _em_segundo_plano(_remover_clone_parcial, i.id)
+            ajustes.append(f"{i.nome}: clone parcial {vm['uuid'][:8]} adotado pela operacao_id e em remoção")
             continue
         if not vm:
             if i.estado == "EM_EXCLUSAO" or (i.vm_uuid and i.estado != "SOLICITADA"):

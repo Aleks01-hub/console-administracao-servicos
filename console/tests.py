@@ -360,3 +360,42 @@ class AutorizacaoAgenteTests(TestCase):
         self.assertIsNotNone(self.a("/lb", {"op": "configurar"}, "OPERADOR"))
         self.assertIsNone(self.a("/lb", {"op": "backend"}, "OPERADOR"))
         self.assertIsNotNone(self.a("/hostname", {"op": "alterar"}, "OPERADOR"))
+
+
+class ReconciliacaoLabTests(TestCase):
+    """T-VDI-03: clone que terminou com o agente fora do ar é adotado e removido; reserva liberada."""
+
+    def _inst(self, estado):
+        from console.models_lab import LabInstancia
+        return LabInstancia.objects.create(operacao_id=uuid.uuid4(), nome="LAB-admin-2", hostname="lab-admin-2",
+                                           proprietario="admin", imagem="BASE-LINUX-v1", perfil="P1", vcpu=1,
+                                           ram_mib=192, senha="abcd1234", estado=estado, reserva_ativa=True)
+
+    def _inventario(self, inst):
+        vm = {"nome": inst.nome, "uuid": "11111111-2222-3333-4444-555555555555", "estado": "poweroff",
+              "mac": "08:00:27:00:00:01", "marca": {"projeto": "N2LAB", "operacao_id": str(inst.operacao_id),
+                                                    "proprietario": "admin"}}
+        return {"sucesso": True, "instancias": [vm], "host": {}}
+
+    def test_clone_de_criacao_interrompida_e_removido(self):
+        from console import views_lab
+        from console.models_lab import LabInstancia
+        for estado in ("DESCONHECIDO", "FALHA"):
+            LabInstancia.objects.all().delete()
+            inst = self._inst(estado)
+            chamadas = []
+            with mock.patch.object(views_lab, "inventario", return_value=self._inventario(inst)), \
+                 mock.patch.object(views_lab, "_em_segundo_plano", side_effect=lambda fn, *a: fn(*a)), \
+                 mock.patch.object(views_lab, "chamar_agente_vbox",
+                                   side_effect=lambda rota, dados=None, timeout=60: chamadas.append((rota, dados))
+                                   or (200, {"sucesso": True})):
+                r = views_lab.reconciliar(forcar=True)
+            inst.refresh_from_db()
+            self.assertEqual(inst.estado, "FALHA", estado)
+            self.assertFalse(inst.reserva_ativa)
+            self.assertEqual(inst.vm_uuid, "11111111-2222-3333-4444-555555555555")
+            self.assertEqual(chamadas[0][0], "/excluir")
+            self.assertEqual(chamadas[0][1]["nome"], "LAB-admin-2")
+            self.assertTrue(any("adotado" in a for a in r["ajustes"]))
+            self.assertEqual(r["orfas"], [])
+            self.assertTrue(AuditoriaEvento.objects.filter(acao="LAB_LIMPAR_PARCIAL", usuario="sistema").exists())
