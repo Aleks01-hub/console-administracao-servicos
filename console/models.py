@@ -84,11 +84,15 @@ def _perfil_user(user):
     return "LEITOR"
 
 def registrar_auditoria(user, recurso, acao, resultado, detalhes="", correlacao_id=None):
-    nome = user.username if (user and user.is_authenticated) else "anonimo"
+    if user is None:                      # ação do próprio sistema (reconciliação, expurgo)
+        nome, perfil = "sistema", "SISTEMA"
+    else:
+        nome = user.username if user.is_authenticated else "anonimo"
+        perfil = _perfil_user(user)
     AuditoriaEvento.objects.create(
         correlacao_id=str(correlacao_id or uuid.uuid4()),
         usuario=nome,
-        perfil=_perfil_user(user),
+        perfil=perfil,
         recurso=recurso,
         acao=acao,
         resultado=resultado,
