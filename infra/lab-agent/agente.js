@@ -205,7 +205,7 @@ async function aplicarMarcas(id, marcas) {
 }
 
 // Clones que terminaram depois de uma queda do agente: aplica as marcas guardadas no diário.
-// Só toca VMs LAB-* com o nome exato do diário e sem marca de projeto (nunca a base nem outras VMs).
+// Só toca VMs LAB-* com o nome exato do diário e sem operacao_id (nunca a base nem outras VMs).
 let adotando = false;
 async function adotarPendentes() {
   if (adotando) return [];
@@ -225,7 +225,7 @@ async function adotarPendentes() {
       }
       if (!RE_NOME.test(nome) || VMS_PROTEGIDAS.has(nome)) { delete p[nome]; continue; }
       const i = await infoVm(vm.uuid);
-      if (i && !i.marca.projeto) {
+      if (i && !i.marca.operacao_id) {   // sem operacao_id: as marcas não terminaram (o agente caiu no meio)
         const { registrado_em, ...marcas } = e;
         await aplicarMarcas(vm.uuid, { ...marcas, adotada_em: new Date().toISOString() });
         log(`ADOTAR ${nome} uuid=${vm.uuid} op=${e.operacao_id} (clone terminado sem o agente)`);
