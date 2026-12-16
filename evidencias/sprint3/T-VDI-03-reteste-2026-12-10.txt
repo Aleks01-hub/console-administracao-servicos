@@ -1,0 +1,73 @@
+==> reteste1/vms-antes.txt <==
+"virtual-debian" {5214a912-8f66-472a-9ae1-312343d604a5}
+"virtual-ubuntu" {0363899b-8221-4a05-b9af-328ac1bdcefc}
+"BASE-LINUX-v1" {591dccb7-0863-4824-acf9-c50ee5e99be6}
+"LAB-operador-3" {645d0e9b-96dd-4806-887d-826abbcc5cb1}
+
+==> reteste1/vigia.txt <==
+2026-12-10 23:00:55.516 vigia pronto; agente PID 7780
+23:01:12.388 clonevm visto (PID 12332)
+23:01:12.476 agente PID 7780 encerrado com Stop-Process
+
+==> reteste1/pedido.txt <==
+16 objects imported automatically (use -v 2 for details).
+
+2026-12-10 23:00:39.894 capacidade antes: {"atribuido": {"pool_ram_mib": 512, "reservado_ram_mib": 0, "livre_ram_mib": 512, "folga_host_mib": 150, "origem": "banco do console (soma da RAM dos perfis das instâncias ligadas ou ligando)"}, "medido": {"ram_total_mib": 5877, "ram_disponivel_mib": 206, "cpu_logicas": 8, "cpu_uso_pct": 35, "medido_em": "2026-12-11T02:01:11.579Z", "intervalo_s": 5, "origem": "os.totalmem/os.freemem (GlobalMemoryStatusEx) e os.cpus() no host Windows"}}
+2026-12-10 23:00:39.898 instancias vivas antes: [('LAB-operador-3', 'DESLIGADA'), ('LAB-admin-2', 'FALHA')]
+2026-12-10 23:00:40.329 POST P1 como admin -> 202 {"sucesso": true, "tarefa_id": "7171cb1d-1b45-49e0-8d96-7fab6959b670", "tarefa_estado": "EM_EXECUCAO", "instancia": "891a5d7a-5922-45a1-a8eb-e9bc9fe1aa8e", "mensagem": "Solicitação aceita: LAB-admin-3 (1 vCPU, 192 MiB) em criação. Os dados de conexão aparecem quando o RDP responder."}
+2026-12-10 23:00:40.348 +0.0s instancia=LAB-admin-3 estado=EM_CRIACAO tarefa=EM_EXECUCAO vm_uuid=- reserva_ativa=True | Clonando a imagem base (clone linkado)...
+2026-12-10 23:00:40.959 +0.6s instancia=LAB-admin-3 estado=DESCONHECIDO tarefa=DESCONHECIDO vm_uuid=- reserva_ativa=True | Agente do laboratório (host Windows) não respondeu: [Errno 104] Connection reset by peer
+2026-12-10 23:00:41.962 AUDITORIA {'id': '211', 'correlacao_id': '72dfa85b-8ad3-4e9b-84cb-369de5ce005b', 'usuario': 'operador', 'perfil': 'OPERADOR', 'recurso': 'laboratorio', 'acao': 'LAB_CRIAR', 'resultado': 'SUCESSO', 'detalhes': 'instancia=LAB-operador-3 perfil=P2 mac=08:00:27:f5:1c:3f | LAB-operador-3 disponível em 192.168.100.100:3389 (2 vCPU, 384 MiB, UUID 645d0e9b-96dd-4806-887d-826abbcc5cb1) em 27s.', 'criado_em': '2026-12-11 01:46:38.934421+00:00'}
+2026-12-10 23:00:41.962 AUDITORIA {'id': '214', 'correlacao_id': 'd3a54a1e-b19e-45a0-a542-80a276ab8747', 'usuario': 'operador', 'perfil': 'OPERADOR', 'recurso': 'laboratorio', 'acao': 'LAB_DESLIGAR', 'resultado': 'SUCESSO', 'detalhes': 'instancia=LAB-operador-3 forcar=False | VM LAB-operador-3 desligada.', 'criado_em': '2026-12-11 01:59:41.781679+00:00'}
+2026-12-10 23:00:41.962 AUDITORIA {'id': '216', 'correlacao_id': '7171cb1d-1b45-49e0-8d96-7fab6959b670', 'usuario': 'admin', 'perfil': 'ADMIN', 'recurso': 'laboratorio', 'acao': 'LAB_SOLICITAR', 'resultado': 'SUCESSO', 'detalhes': 'instancia=LAB-admin-3 imagem=BASE-LINUX-v1 perfil=P1 reservado=192/512MiB', 'criado_em': '2026-12-11 02:00:40.296108+00:00'}
+2026-12-10 23:00:41.962 AUDITORIA {'id': '217', 'correlacao_id': '7171cb1d-1b45-49e0-8d96-7fab6959b670', 'usuario': 'admin', 'perfil': 'ADMIN', 'recurso': 'laboratorio', 'acao': 'LAB_CRIAR', 'resultado': 'DESCONHECIDO', 'detalhes': 'instancia=LAB-admin-3 | Agente do laboratório (host Windows) não respondeu: [Errno 104] Connection reset by peer', 'criado_em': '2026-12-11 02:00:40.798282+00:00'}
+FIM
+
+==> reteste1/host-agente-parado.txt <==
+2026-12-10 23:01:20 -0300
+"virtual-debian" {5214a912-8f66-472a-9ae1-312343d604a5}
+"virtual-ubuntu" {0363899b-8221-4a05-b9af-328ac1bdcefc}
+"BASE-LINUX-v1" {591dccb7-0863-4824-acf9-c50ee5e99be6}
+"LAB-operador-3" {645d0e9b-96dd-4806-887d-826abbcc5cb1}
+"LAB-admin-3" {25a75b52-c8cd-476b-a6dd-61fd038f3c87}
+marcas de LAB-admin-3:
+operacoes-pendentes.json:
+{
+  "LAB-admin-3": {
+    "projeto": "N2LAB",
+    "proprietario": "admin",
+    "operacao_id": "7171cb1d-1b45-49e0-8d96-7fab6959b670",
+    "imagem": "BASE-LINUX-v1",
+    "criada_em": "2026-12-11T02:01:12.292Z",
+    "registrado_em": 1796954472292
+  }
+}
+==> reteste1/agente-log.txt <==
+2026-12-11T01:46:50.176Z INICIAR LAB-operador-3 estado=running
+2026-12-11T02:00:13.449Z DESLIGAR LAB-operador-3 forcar=false estado=poweroff
+2026-12-11T02:00:51.140Z agente-vbox ouvindo em http://127.0.0.1:9101 (VBoxManage: C:\Program Files\Oracle\VirtualBox\VBoxManage.exe)
+2026-12-11T02:01:23.552Z agente-vbox ouvindo em http://127.0.0.1:9101 (VBoxManage: C:\Program Files\Oracle\VirtualBox\VBoxManage.exe)
+2026-12-11T02:01:24.241Z ADOTAR LAB-admin-3 uuid=25a75b52-c8cd-476b-a6dd-61fd038f3c87 op=7171cb1d-1b45-49e0-8d96-7fab6959b670 (clone terminado sem o agente)
+2026-12-11T02:01:41.881Z EXCLUIR LAB-admin-3 uuid=25a75b52-c8cd-476b-a6dd-61fd038f3c87 removida=true
+
+==> reteste1/reconciliar.txt <==
+16 objects imported automatically (use -v 2 for details).
+
+2026-12-10 23:01:09.186 antes de reconciliar: LAB-admin-3 estado=DESCONHECIDO tarefa=DESCONHECIDO vm_uuid=- reserva_ativa=True | Agente do laboratório (host Windows) não respondeu: [Errno 104] Connection reset by peer
+2026-12-10 23:01:09.316 reconciliar como operador -> 403 {"sucesso": false, "erro": "Só ADMIN pode reconciliar."}
+2026-12-10 23:01:09.900 reconciliar como admin -> 200 {"sucesso": true, "ajustes": ["LAB-admin-3: clone parcial 25a75b52 adotado pela operacao_id e em remoção"], "orfas": [], "mensagem": "Reconciliação feita: 1 ajuste(s), 0 VM(s) órfã(s)."}
+2026-12-10 23:01:09.902 logo depois: LAB-admin-3 estado=EM_EXCLUSAO tarefa=DESCONHECIDO vm_uuid=25a75b52-c8cd-476b-a6dd-61fd038f3c87 reserva_ativa=False | Reconciliação: criação interrompida; removendo o clone parcial desta operação.
+2026-12-10 23:01:10.907 final: LAB-admin-3 estado=FALHA tarefa=DESCONHECIDO vm_uuid=25a75b52-c8cd-476b-a6dd-61fd038f3c87 reserva_ativa=False | Criação interrompida; clone parcial removido pela reconciliação. Solicite de novo.
+2026-12-10 23:01:10.924 capacidade: {"atribuido": {"pool_ram_mib": 512, "reservado_ram_mib": 0, "livre_ram_mib": 512, "folga_host_mib": 150, "origem": "banco do console (soma da RAM dos perfis das instâncias ligadas ou ligando)"}, "outras_vms": [{"nome": "virtual-debian", "ligada": true}, {"nome": "virtual-ubuntu", "ligada": true}]}
+2026-12-10 23:01:10.927 AUDITORIA 216 2026-12-11 02:00:40.296108+00:00 | admin | LAB_SOLICITAR | SUCESSO | instancia=LAB-admin-3 imagem=BASE-LINUX-v1 perfil=P1 reservado=192/512MiB
+2026-12-10 23:01:10.927 AUDITORIA 217 2026-12-11 02:00:40.798282+00:00 | admin | LAB_CRIAR | DESCONHECIDO | instancia=LAB-admin-3 | Agente do laboratório (host Windows) não respondeu: [Errno 104] Connection reset by peer
+2026-12-10 23:01:10.928 AUDITORIA 220 2026-12-11 02:01:09.290595+00:00 | operador | LAB_RECONCILIAR | NEGADO | perfil=OPERADOR
+2026-12-10 23:01:10.928 AUDITORIA 221 2026-12-11 02:01:09.871080+00:00 | admin | LAB_RECONCILIAR | SUCESSO | {"sucesso": true, "ajustes": ["LAB-admin-3: clone parcial 25a75b52 adotado pela operacao_id e em remoção"], "orfas": []}
+2026-12-10 23:01:10.928 AUDITORIA 222 2026-12-11 02:01:10.184979+00:00 | sistema | LAB_LIMPAR_PARCIAL | SUCESSO | instancia=LAB-admin-3 uuid=25a75b52-c8cd-476b-a6dd-61fd038f3c87
+FIM
+
+==> reteste1/vms-depois.txt <==
+"virtual-debian" {5214a912-8f66-472a-9ae1-312343d604a5}
+"virtual-ubuntu" {0363899b-8221-4a05-b9af-328ac1bdcefc}
+"BASE-LINUX-v1" {591dccb7-0863-4824-acf9-c50ee5e99be6}
+"LAB-operador-3" {645d0e9b-96dd-4806-887d-826abbcc5cb1}

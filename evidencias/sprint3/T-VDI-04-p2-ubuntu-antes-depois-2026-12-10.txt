@@ -1,0 +1,24 @@
+==> v2-durante.txt <==
+2026-12-10 23:43:16 -0300
+"virtual-debian" {5214a912-8f66-472a-9ae1-312343d604a5}
+"virtual-ubuntu" {0363899b-8221-4a05-b9af-328ac1bdcefc}
+"BASE-LINUX-v1" {591dccb7-0863-4824-acf9-c50ee5e99be6}
+"LAB-operador-4" {475c98c1-a9b7-4021-aa1c-f120b0c38ee9}
+
+==> v2-excluir.txt <==
+16 objects imported automatically (use -v 2 for details).
+
+2026-12-10 23:43:12.852 LEITOR tenta excluir -> 403 Acesso negado: a instância é de outro usuário.
+2026-12-10 23:43:13.044 dono (operador) excluir -> 202 Excluir LAB-operador-4: pedido enviado ao agente do host.
+2026-12-10 23:43:13.054 +0.2s LAB-operador-4 EM_EXCLUSAO tarefa=EM_EXECUCAO uuid=475c98c1-a9b7-4021-aa1c-f120b0c38ee9 ip=192.168.100.101 reserva_ativa=True | Excluindo VM e disco diferencial...
+2026-12-10 23:43:14.092 +1.2s LAB-operador-4 EXCLUIDA tarefa=EM_EXECUCAO uuid=475c98c1-a9b7-4021-aa1c-f120b0c38ee9 ip=None reserva_ativa=False | Reconciliação: a VM não existe mais no host.
+2026-12-10 23:43:14.602 +1.7s LAB-operador-4 EXCLUIDA tarefa=CONCLUIDA uuid=475c98c1-a9b7-4021-aa1c-f120b0c38ee9 ip=None reserva_ativa=False | VM LAB-operador-4 e seu disco diferencial removidos.
+2026-12-10 23:43:14.604 AUDITORIA 239 | leitor | LAB_EXCLUIR | NEGADO | instancia=LAB-operador-4 dono=operador perfil=LEITOR
+2026-12-10 23:43:14.605 AUDITORIA 241 | operador | LAB_EXCLUIR | SUCESSO | instancia=LAB-operador-4 uuid=475c98c1-a9b7-4021-aa1c-f120b0c38ee9 | VM LAB-operador-4 e seu disco diferencial removidos.
+FIM
+
+==> v2-depois.txt <==
+2026-12-10 23:43:47 -0300
+"virtual-debian" {5214a912-8f66-472a-9ae1-312343d604a5}
+"virtual-ubuntu" {0363899b-8221-4a05-b9af-328ac1bdcefc}
+"BASE-LINUX-v1" {591dccb7-0863-4824-acf9-c50ee5e99be6}

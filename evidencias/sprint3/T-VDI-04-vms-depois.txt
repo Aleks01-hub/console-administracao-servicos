@@ -1,0 +1,4 @@
+2026-12-10 23:07:29 -0300
+"virtual-debian" {5214a912-8f66-472a-9ae1-312343d604a5}
+"virtual-ubuntu" {0363899b-8221-4a05-b9af-328ac1bdcefc}
+"BASE-LINUX-v1" {591dccb7-0863-4824-acf9-c50ee5e99be6}

@@ -1,0 +1,9 @@
+16 objects imported automatically (use -v 2 for details).
+
+2026-12-10 23:06:52.926 LEITOR tenta excluir -> 403 Acesso negado: a instância é de outro usuário.
+2026-12-10 23:06:53.043 dono (operador) excluir -> 202 Excluir LAB-operador-3: pedido enviado ao agente do host.
+2026-12-10 23:06:53.045 +0.1s LAB-operador-3 EM_EXCLUSAO tarefa=EM_EXECUCAO uuid=645d0e9b-96dd-4806-887d-826abbcc5cb1 ip=192.168.100.100 reserva_ativa=True | Excluindo VM e disco diferencial...
+2026-12-10 23:06:54.561 +1.6s LAB-operador-3 EXCLUIDA tarefa=CONCLUIDA uuid=645d0e9b-96dd-4806-887d-826abbcc5cb1 ip=None reserva_ativa=False | VM LAB-operador-3 e seu disco diferencial removidos.
+2026-12-10 23:06:54.563 AUDITORIA 226 | leitor | LAB_EXCLUIR | NEGADO | instancia=LAB-operador-3 dono=operador perfil=LEITOR
+2026-12-10 23:06:54.564 AUDITORIA 228 | operador | LAB_EXCLUIR | SUCESSO | instancia=LAB-operador-3 uuid=645d0e9b-96dd-4806-887d-826abbcc5cb1 | VM LAB-operador-3 e seu disco diferencial removidos.
+FIM

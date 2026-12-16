@@ -1,0 +1,37 @@
+==> v2-antes.txt <==
+2026-12-10 23:31:36 -0300
+"virtual-debian" {5214a912-8f66-472a-9ae1-312343d604a5}
+"virtual-ubuntu" {0363899b-8221-4a05-b9af-328ac1bdcefc}
+"BASE-LINUX-v1" {591dccb7-0863-4824-acf9-c50ee5e99be6}
+
+==> v2-p2-recusado.txt <==
+16 objects imported automatically (use -v 2 for details).
+
+2026-12-10 23:31:20.210 capacidade antes: {"atribuido": {"pool_ram_mib": 512, "reservado_ram_mib": 0, "livre_ram_mib": 512, "folga_host_mib": 150, "origem": "banco do console (soma da RAM dos perfis das instâncias ligadas ou ligando)"}, "medido": null, "cota": {"limite": 1, "usadas": 0}}
+2026-12-10 23:31:22.237 POST P2 como operador -> 400 {"sucesso": false, "erro": "Imagem fora do catálogo (ou agente do host indisponível)."}
+FIM
+
+==> v2-p2.txt <==
+16 objects imported automatically (use -v 2 for details).
+
+2026-12-10 23:31:55.895 capacidade antes: {"atribuido": {"pool_ram_mib": 512, "reservado_ram_mib": 0, "livre_ram_mib": 512, "folga_host_mib": 150, "origem": "banco do console (soma da RAM dos perfis das instâncias ligadas ou ligando)"}, "medido": {"ram_total_mib": 5877, "ram_disponivel_mib": 172, "cpu_logicas": 8, "cpu_uso_pct": 17, "medido_em": "2026-12-11T02:32:27.672Z", "intervalo_s": 5, "origem": "os.totalmem/os.freemem (GlobalMemoryStatusEx) e os.cpus() no host Windows"}, "cota": {"limite": 1, "usadas": 0}}
+2026-12-10 23:31:56.125 POST P2 como operador -> 202 {"sucesso": true, "tarefa_id": "1cce8eb3-b551-46dc-985e-0aa8afb65808", "tarefa_estado": "EM_EXECUCAO", "instancia": "b9f0ca60-ac22-4f7d-8140-574ee09945be", "mensagem": "Solicitação aceita: LAB-operador-4 (2 vCPU, 384 MiB) em criação. Os dados de conexão aparecem quando o RDP responder."}
+2026-12-10 23:31:56.128 +0.0s LAB-operador-4 estado=SOLICITADA tarefa=EM_EXECUCAO | Capacidade reservada; aguardando o agente do host.
+2026-12-10 23:31:56.632 +0.5s LAB-operador-4 estado=EM_CRIACAO tarefa=EM_EXECUCAO | Clonando a imagem base (clone linkado)...
+2026-12-10 23:31:57.523 +1.4s LAB-operador-4 estado=INICIANDO tarefa=EM_EXECUCAO | Iniciando em modo headless...
+2026-12-10 23:32:22.858 +26.7s LAB-operador-4 estado=DISPONIVEL tarefa=CONCLUIDA | Desktop pronto: handshake RDP confirmado em 192.168.100.101:3389.
+2026-12-10 23:32:22.859 INSTANCIA {"nome": "LAB-operador-4", "hostname": "lab-operador-4", "dono": "operador", "perfil": "P2", "vcpu": 2, "ram_mib": 384, "uuid": "475c98c1-a9b7-4021-aa1c-f120b0c38ee9", "mac": "08:00:27:72:dc:6d", "ip": "192.168.100.101", "estado": "DISPONIVEL", "tempo_ate_disponivel_s": 26.4}
+2026-12-10 23:32:23.397 LEITOR ve a instancia? False
+2026-12-10 23:32:23.398 AUDITORIA 231 | operador | LAB_SOLICITAR | SUCESSO | instancia=LAB-operador-4 imagem=BASE-LINUX-v1 perfil=P2 reservado=384/512MiB
+2026-12-10 23:32:23.398 AUDITORIA 232 | operador | LAB_CRIAR | SUCESSO | instancia=LAB-operador-4 perfil=P2 mac=08:00:27:72:dc:6d | LAB-operador-4 disponível em 192.168.100.101:3389 (2 vCPU, 384 MiB, UUID 475c98c1-a9b7-4021-aa1c-f120b0c38ee9) em 26s.
+FIM
+
+==> v2-host.txt <==
+name="LAB-operador-4"
+UUID="475c98c1-a9b7-4021-aa1c-f120b0c38ee9"
+memory=384
+cpus=2
+VMState="running"
+intnet1="lab"
+macaddress1="08002772DC6D"
+nic1="intnet"

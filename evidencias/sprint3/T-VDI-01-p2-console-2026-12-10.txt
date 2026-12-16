@@ -1,0 +1,36 @@
+==> t1-out.txt <==
+16 objects imported automatically (use -v 2 for details).
+
+2026-12-10 22:46:11.342 capacidade antes: {"atribuido": {"pool_ram_mib": 512, "reservado_ram_mib": 0, "livre_ram_mib": 512, "folga_host_mib": 150, "origem": "banco do console (soma da RAM dos perfis das instâncias ligadas ou ligando)"}, "medido": {"ram_total_mib": 5877, "ram_disponivel_mib": 246, "cpu_logicas": 8, "cpu_uso_pct": 31, "medido_em": "2026-12-11T01:46:42.948Z", "intervalo_s": 5, "origem": "os.totalmem/os.freemem (GlobalMemoryStatusEx) e os.cpus() no host Windows"}, "cota": {"limite": 1, "usadas": 0}}
+2026-12-10 22:46:11.621 POST P2 como operador -> 202 {"sucesso": true, "tarefa_id": "72dfa85b-8ad3-4e9b-84cb-369de5ce005b", "tarefa_estado": "EM_EXECUCAO", "instancia": "26c36800-ac3d-410c-806c-c7ed545d1be3", "mensagem": "Solicitação aceita: LAB-operador-3 (2 vCPU, 384 MiB) em criação. Os dados de conexão aparecem quando o RDP responder."}
+2026-12-10 22:46:11.623 +0.0s LAB-operador-3 estado=SOLICITADA tarefa=EM_EXECUCAO | Capacidade reservada; aguardando o agente do host.
+2026-12-10 22:46:12.126 +0.5s LAB-operador-3 estado=EM_CRIACAO tarefa=EM_EXECUCAO | Clonando a imagem base (clone linkado)...
+2026-12-10 22:46:12.630 +1.0s LAB-operador-3 estado=EM_CRIACAO tarefa=EM_EXECUCAO | Aplicando perfil (CPU, RAM, MAC, hostname)...
+2026-12-10 22:46:13.636 +2.0s LAB-operador-3 estado=INICIANDO tarefa=EM_EXECUCAO | Iniciando em modo headless...
+2026-12-10 22:46:39.085 +27.5s LAB-operador-3 estado=DISPONIVEL tarefa=CONCLUIDA | Desktop pronto: handshake RDP confirmado em 192.168.100.100:3389.
+2026-12-10 22:46:39.086 INSTANCIA {"nome": "LAB-operador-3", "hostname": "lab-operador-3", "dono": "operador", "perfil": "P2", "vcpu": 2, "ram_mib": 384, "uuid": "645d0e9b-96dd-4806-887d-826abbcc5cb1", "mac": "08:00:27:f5:1c:3f", "ip": "192.168.100.100", "estado": "DISPONIVEL", "tempo_ate_disponivel_s": 27.3}
+2026-12-10 22:46:39.732 LEITOR ve a instancia? False
+2026-12-10 22:46:39.733 AUDITORIA 210 | operador | LAB_SOLICITAR | SUCESSO | instancia=LAB-operador-3 imagem=BASE-LINUX-v1 perfil=P2 reservado=384/512MiB
+2026-12-10 22:46:39.733 AUDITORIA 211 | operador | LAB_CRIAR | SUCESSO | instancia=LAB-operador-3 perfil=P2 mac=08:00:27:f5:1c:3f | LAB-operador-3 disponível em 192.168.100.100:3389 (2 vCPU, 384 MiB, UUID 645d0e9b-96dd-4806-887d-826abbcc5cb1) em 27s.
+FIM
+
+==> p2-host.txt <==
+name="LAB-operador-3"
+UUID="645d0e9b-96dd-4806-887d-826abbcc5cb1"
+memory=384
+cpus=2
+VMState="running"
+intnet1="lab"
+macaddress1="080027F51C3F"
+nic1="intnet"
+
+==> p2-religar.txt <==
+16 objects imported automatically (use -v 2 for details).
+
+2026-12-10 23:03:08.674 dono (operador) iniciar -> 202 Iniciar LAB-operador-3: pedido enviado ao agente do host.
+2026-12-10 23:03:08.677 +0.1s LAB-operador-3 INICIANDO tarefa=EM_EXECUCAO uuid=645d0e9b-96dd-4806-887d-826abbcc5cb1 ip=None reserva_ativa=True | Ligando...
+2026-12-10 23:03:14.431 +5.9s LAB-operador-3 INICIANDO tarefa=EM_EXECUCAO uuid=645d0e9b-96dd-4806-887d-826abbcc5cb1 ip=192.168.100.100 reserva_ativa=True | IP 192.168.100.100 obtido por DHCP; testando RDP na porta 3389...
+2026-12-10 23:03:34.049 +25.5s LAB-operador-3 DISPONIVEL tarefa=CONCLUIDA uuid=645d0e9b-96dd-4806-887d-826abbcc5cb1 ip=192.168.100.100 reserva_ativa=True | Desktop pronto: handshake RDP confirmado em 192.168.100.100:3389.
+2026-12-10 23:03:34.051 AUDITORIA 222 | sistema | LAB_LIMPAR_PARCIAL | SUCESSO | instancia=LAB-admin-3 uuid=25a75b52-c8cd-476b-a6dd-61fd038f3c87
+2026-12-10 23:03:34.052 AUDITORIA 224 | operador | LAB_INICIAR | SUCESSO | instancia=LAB-operador-3 | LAB-operador-3 ligada e RDP pronto em 192.168.100.100:3389.
+FIM
