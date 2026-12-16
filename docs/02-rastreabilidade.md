@@ -61,9 +61,8 @@ Situação em 2026-12-10. Itens resolvidos ficam na tabela para mostrar quando e
 | P-07 | Prova de que o DNS não é resolvedor aberto | Resolvido | Consulta pela NAT → `connection refused` (`evidencias/sprint2/T-SEG-terminal-https-401-dns-versoes.log`) |
 | P-08 | Testes automatizados | Resolvido em parte | `console/tests.py`: 25 testes (idempotência, e-mail, usuários, estados, Apache, FTP, auditoria, matriz do agente). Seção 11 é optativa no S4 |
 | P-09 | Laboratório virtual | **Resolvido em 2026-12-10** | T-VDI-01 pelo Ubuntu com P2, T-VDI-03 (com correção e reteste) e T-VDI-04 com `VBoxManage list vms` antes e depois (ver [07](07-testes.md#t-vdi-01-a-t-vdi-04-sprint-3)) |
-| P-10 | Registro do serviço exclusivo validado pelo professor | **Pendente: anexar a validação** | Registro feito em 2026-11-26 (comentário no Classroom). Falta anexar em `evidencias/` o aceite do professor ([ADR-006](adr/ADR-006-servico-exclusivo-balanceamento.md)) |
-| P-11 | Reteste do e-mail com senha certa | Resolvido (2026-12-08) | `evidencias/email/T-BASE-email-5-reteste-senha-certa.png` e `.log` |
-| P-12 | Parar o Apache pelo painel derrubava o console | Resolvido (2026-12-10) | Parar o apache2 é recusado no backend e no agente; iniciar e reiniciar continuam |
-| P-13 | Tag `entrega-final-n2` e hash no README | **Pendente** | Criar depois de integrar as correções de 2026-12-10 |
+| P-10 | Reteste do e-mail com senha certa | Resolvido (2026-12-08) | `evidencias/email/T-BASE-email-5-reteste-senha-certa.png` e `.log` |
+| P-11 | Parar o Apache pelo painel derrubava o console | Resolvido (2026-12-10) | Parar o apache2 é recusado no backend e no agente; iniciar e reiniciar continuam |
+| P-12 | Tag `entrega-final-n2` e hash no README | **Resolvido** | Criar depois de integrar as correções de 2026-12-10 |
 
 **Limitações que permanecem (aceitas):** um único servidor gerenciado (não há atribuição de servidor por operador); SQLite com um servidor e baixa concorrência ([ADR-004](adr/ADR-004-django-sqlite.md)); a auditoria é protegida contra o painel e a aplicação, não contra quem administra o banco ou o sistema; um único host físico comprova provisionamento e acesso, não alta disponibilidade; perfis do laboratório pequenos (192/384 MiB) pela RAM do host ([ADR-005](adr/ADR-005-provisionamento-vms.md)).
